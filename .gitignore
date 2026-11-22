@@ -1,0 +1,14 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & temporary runtime files
+storage/logs/
+*.log
+
+# System & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
