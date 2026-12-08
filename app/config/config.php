@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 /**
  * Application Configuration Loader
- * Reads from .env if present, with safe production defaults for shared hosting.
+ * Precedence: real environment variables win over .env file values, which
+ * win over the caller's default. A configured "0" or "" is respected
+ * (null-coalescing only — never truthiness).
  */
 final class Config
 {
@@ -23,9 +25,6 @@ final class Config
                     $key = trim($key);
                     $val = trim($val, " \t\n\r\0\x0B\"");
                     self::$values[$key] = $val;
-                    if (!isset($_ENV[$key])) {
-                        $_ENV[$key] = $val;
-                    }
                 }
             }
         }
@@ -33,7 +32,14 @@ final class Config
 
     public static function get(string $key, mixed $default = null): mixed
     {
-        return self::$values[$key] ?? $_ENV[$key] ?? getenv($key) ?: $default;
+        $env = getenv($key);
+        if ($env !== false) {
+            return $env;
+        }
+        if (isset($_ENV[$key])) {
+            return $_ENV[$key];
+        }
+        return self::$values[$key] ?? $default;
     }
 
     public static function bool(string $key, bool $default = false): bool
