@@ -4,7 +4,8 @@
 !.env.example
 
 # Logs & temporary runtime files
-storage/logs/
+storage/logs/*
+!storage/logs/.gitkeep
 *.log
 
 # System & editor clutter
