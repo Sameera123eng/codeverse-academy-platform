@@ -102,6 +102,7 @@
                 <a href="<?= Security::e(View::url('/')) ?>">Home</a>
                 <a href="<?= Security::e(View::url('/courses')) ?>">Courses</a>
                 <a href="<?= Security::e(View::url('/playground')) ?>">Code Sandbox</a>
+                <a href="<?= Security::e(View::url('/leaderboard')) ?>">Leaderboard</a>
                 <a href="<?= Security::e(View::url('/glossary')) ?>">Glossary</a>
                 <a href="<?= Security::e(View::url('/about')) ?>">About</a>
 
@@ -175,6 +176,7 @@
                     <li><a href="<?= Security::e(View::url('/courses')) ?>">Structured Learning Paths</a></li>
                     <li><a href="<?= Security::e(View::url('/glossary')) ?>">Programming Glossary</a></li>
                     <li><a href="<?= Security::e(View::url('/verify')) ?>">Verify Certificate</a></li>
+                    <li><a href="<?= Security::e(View::url('/leaderboard')) ?>">Leaderboard</a></li>
                 </ul>
             </div>
             <div>
