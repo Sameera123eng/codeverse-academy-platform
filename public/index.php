@@ -21,6 +21,7 @@ require_once $rootDir . '/app/core/Database.php';
 require_once $rootDir . '/app/core/Router.php';
 require_once $rootDir . '/app/core/View.php';
 require_once $rootDir . '/app/services/AuthService.php';
+require_once $rootDir . '/app/services/GamificationService.php';
 require_once $rootDir . '/app/models/CourseRepository.php';
 require_once $rootDir . '/app/controllers/HomeController.php';
 require_once $rootDir . '/app/controllers/AuthController.php';
@@ -49,10 +50,10 @@ $router->post('/login', [AuthController::class, 'login']);
 $router->get('/register', [AuthController::class, 'showRegister']);
 $router->post('/register', [AuthController::class, 'register']);
 $router->post('/logout', [AuthController::class, 'logout']);
-$router->get('/logout', [AuthController::class, 'logout']);
 
 // Student Dashboard & Interactive Learning APIs
 $router->get('/dashboard', [DashboardController::class, 'index']);
+$router->get('/leaderboard', [DashboardController::class, 'leaderboard']);
 $router->post('/dashboard/profile', [DashboardController::class, 'updateProfile']);
 $router->post('/api/progress/toggle', [DashboardController::class, 'toggleProgress']);
 $router->post('/api/bookmark/toggle', [DashboardController::class, 'toggleBookmark']);
