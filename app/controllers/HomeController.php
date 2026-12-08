@@ -66,6 +66,7 @@ final class HomeController
         $isCompleted = false;
         $isBookmarked = false;
         $noteText = '';
+        $xpAwarded = false;
         if ($user) {
             try {
                 $pdo = Database::getInstance();
@@ -83,6 +84,7 @@ final class HomeController
                 $s3 = $pdo->prepare('SELECT note_text FROM user_notes WHERE user_id = :u AND lesson_id = :l');
                 $s3->execute(['u' => $uid, 'l' => $lid]);
                 $noteText = (string)($s3->fetchColumn() ?: '');
+                $xpAwarded = GamificationService::hasAwarded($pdo, $uid, 'lesson', $lid);
             } catch (Throwable) {
             }
         }
@@ -96,6 +98,7 @@ final class HomeController
             'isCompleted'  => $isCompleted,
             'isBookmarked' => $isBookmarked,
             'noteText'     => $noteText,
+            'xpAwarded'    => $xpAwarded,
         ]);
     }
 
@@ -146,9 +149,9 @@ final class HomeController
         }
         foreach ($lessons as $l) {
             $cSlug = $l['course_slug'] ?? 'python';
-            $lSlug = $l['slug'] ?? '';
+            $lSlug = $l['lesson_slug'] ?? '';
             $results[] = [
-                'title' => $l['title'] ?? '',
+                'title' => $l['lesson_title'] ?? '',
                 'type'  => 'Lesson',
                 'url'   => View::url('/learn/' . $cSlug . '/' . $lSlug),
             ];

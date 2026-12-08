@@ -60,7 +60,9 @@ final class AuthController
 
     public static function logout(): void
     {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST' && !Security::verifyCsrf($_POST['_csrf'] ?? null)) {
+        // POST-only (no GET route is registered) and CSRF-protected.
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !Security::verifyCsrf($_POST['_csrf'] ?? null)) {
+            View::flash('danger', 'Invalid security token. Please use the Log Out button.');
             View::redirect('/');
         }
         AuthService::logout();

@@ -104,7 +104,7 @@ final class AdminController
         $courseId = (int)($_POST['course_id'] ?? 0);
         $title = trim($_POST['title'] ?? '');
         $summary = trim($_POST['summary'] ?? '');
-        $explanation = trim($_POST['explanation_html'] ?? '');
+        $explanation = Security::sanitizeHtml(trim($_POST['explanation_html'] ?? ''));
         $codeLang = trim($_POST['code_language'] ?? 'html');
         $starter = $_POST['starter_code'] ?? '';
         $expected = trim($_POST['expected_output'] ?? '');
