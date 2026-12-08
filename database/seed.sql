@@ -310,4 +310,6 @@ INSERT INTO `quiz_options` (`question_id`, `option_text`, `is_correct`) VALUES
 INSERT INTO `achievements` (`id`, `code`, `title`, `description`, `xp_reward`) VALUES
 (1, 'first_lesson', 'First Step in Code', 'Completed your very first interactive programming lesson.', 50),
 (2, 'quiz_master', 'Quiz Champion', 'Passed a programming assessment with 70% or higher.', 100),
-(3, 'polyglot_explorer', 'Polyglot Explorer', 'Completed lessons across 3 or more programming languages.', 200);
+(3, 'polyglot_explorer', 'Polyglot Explorer', 'Completed lessons across 3 or more programming languages.', 200),
+(4, 'streak_7', 'On Fire — 7-Day Streak', 'Learned on 7 consecutive days.', 150),
+(5, 'xp_500', 'XP Collector — 500 XP', 'Earned a total of 500 XP.', 100);

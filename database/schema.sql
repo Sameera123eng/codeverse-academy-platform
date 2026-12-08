@@ -6,6 +6,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 CREATE DATABASE IF NOT EXISTS `codeverse_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `codeverse_db`;
 
+DROP TABLE IF EXISTS `login_attempts`;
+DROP TABLE IF EXISTS `xp_events`;
 DROP TABLE IF EXISTS `certificates`;
 DROP TABLE IF EXISTS `user_achievements`;
 DROP TABLE IF EXISTS `achievements`;
@@ -43,6 +45,11 @@ CREATE TABLE `user_profiles` (
   `skill_level` ENUM('beginner', 'intermediate', 'advanced') NOT NULL DEFAULT 'beginner',
   `xp_points` INT UNSIGNED NOT NULL DEFAULT 0,
   `streak_days` INT UNSIGNED NOT NULL DEFAULT 0,
+  `daily_xp_goal` INT NOT NULL DEFAULT 50,
+  `last_activity_date` DATE NULL,
+  `longest_streak` INT NOT NULL DEFAULT 0,
+  `xp_today` INT NOT NULL DEFAULT 0,
+  `xp_today_date` DATE NULL,
   `preferred_language` VARCHAR(40) NULL,
   CONSTRAINT `fk_profiles_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -216,6 +223,31 @@ CREATE TABLE `certificates` (
   UNIQUE KEY `uq_user_course_cert` (`user_id`, `course_id`),
   CONSTRAINT `fk_cert_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_cert_course` FOREIGN KEY (`course_id`) REFERENCES `courses`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- XP ledger: UNIQUE(user_id, source_type, source_id) makes XP grant-once
+-- (see database/migrations/001_gamification.sql for existing installs).
+CREATE TABLE `xp_events` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT UNSIGNED NOT NULL,
+  `source_type` VARCHAR(40) NOT NULL,
+  `source_id` INT UNSIGNED NOT NULL,
+  `xp_amount` INT NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uq_xp_once` (`user_id`, `source_type`, `source_id`),
+  INDEX `idx_xp_user_created` (`user_id`, `created_at`),
+  CONSTRAINT `fk_xp_user` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Server-side login rate limiting keyed by IP + email.
+CREATE TABLE `login_attempts` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `ip_address` VARCHAR(45) NOT NULL,
+  `email` VARCHAR(190) NOT NULL,
+  `success` TINYINT(1) NOT NULL DEFAULT 0,
+  `attempted_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX `idx_login_ip_email_time` (`ip_address`, `email`, `attempted_at`),
+  INDEX `idx_login_attempted_at` (`attempted_at`)
 ) ENGINE=InnoDB;
 
 CREATE TABLE `settings` (
