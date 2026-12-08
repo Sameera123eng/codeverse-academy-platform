@@ -7,6 +7,13 @@
             .replace(/"/g, '&quot;');
     }
 
+    // User JS/CSS is embedded in the preview document; escape closing tags
+    // so a "</script>" sequence in learner code cannot break out of the block.
+    function escapeClosingTag(code, tag) {
+        return String(code).replace(new RegExp('<(\\/' + tag + ')', 'gi'), '<\\$1');
+    }
+    const parentOrigin = window.location.origin;
+
     function simulateLanguageOutput(code, lang) {
         const lines = code.split(/\r?\n/);
         const outputs = [];
@@ -90,7 +97,7 @@
 (function(){
   const send = (lvl, args) => {
     const msg = Array.from(args).map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
-    parent.postMessage({ __cv_lesson_log: true, level: lvl, message: msg }, '*');
+    parent.postMessage({ __cv_lesson_log: true, level: lvl, message: msg }, '${parentOrigin}');
   };
   const origLog = console.log;
   const origErr = console.error;
@@ -111,7 +118,7 @@
   const box = document.getElementById('out');
   const send = (lvl, args) => {
     const msg = Array.from(args).map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
-    parent.postMessage({ __cv_lesson_log: true, level: lvl, message: msg }, '*');
+    parent.postMessage({ __cv_lesson_log: true, level: lvl, message: msg }, '${parentOrigin}');
     const lineEl = document.createElement('div');
     lineEl.style.color = lvl === 'error' ? '#f87171' : '#e9d5ff';
     lineEl.textContent = (lvl === 'error' ? '[ERR] ' : '> ') + msg;
@@ -119,7 +126,7 @@
   };
   console.log = function(){ send('log', arguments); };
   console.error = function(){ send('error', arguments); };
-  try { ${code} } catch (err) { send('error', [err.message]); }
+  try { ${escapeClosingTag(code, 'script')} } catch (err) { send('error', [err.message]); }
 })();
 <\/script></body></html>`;
         } else {
@@ -134,12 +141,17 @@
 
     window.addEventListener('message', function (event) {
         const d = event.data;
-        if (!d) return;
-        if (d.__cv_lesson_log && lessonConsole) {
+        if (!d || typeof d !== 'object') return;
+        const fromLesson = lessonFrame && event.source === lessonFrame.contentWindow;
+        const pgFrameEl = document.getElementById('pgFrame');
+        const fromPlayground = pgFrameEl && event.source === pgFrameEl.contentWindow;
+        if (!fromLesson && !fromPlayground) return;
+        if (typeof d.message !== 'string') return;
+        if (fromLesson && d.__cv_lesson_log && lessonConsole) {
             const prefix = d.level === 'error' ? '[ERROR] ' : '[LOG] ';
             lessonConsole.textContent = (lessonConsole.textContent === 'Ready to run code...' ? '' : lessonConsole.textContent + '\n') + prefix + d.message;
         }
-        if (d.__cv_pg_log) {
+        if (fromPlayground && d.__cv_pg_log) {
             const pgMsg = document.getElementById('pgConsoleMsg');
             if (pgMsg) pgMsg.textContent = (d.level === 'error' ? 'Error: ' : 'Output: ') + d.message;
         }
@@ -185,15 +197,22 @@
             try {
                 const res = await postJson(btnComplete.dataset.url, {
                     _csrf: btnComplete.dataset.csrf,
-                    lesson_id: Number(btnComplete.dataset.lessonId),
-                    course_id: Number(btnComplete.dataset.courseId)
+                    lesson_id: Number(btnComplete.dataset.lessonId)
                 });
                 if (res.ok) {
                     const done = Boolean(res.completed);
-                    btnComplete.textContent = done ? '✓ Completed' : 'Mark as Complete (+25 XP)';
+                    btnComplete.textContent = done
+                        ? '✓ Completed'
+                        : (res.xp_already_awarded ? 'Mark as Complete' : 'Mark as Complete (+25 XP)');
                     btnComplete.classList.toggle('btn-success', done);
                     btnComplete.classList.toggle('btn-primary', !done);
-                    if (bannerEl) bannerEl.textContent = done ? 'Lesson marked as completed! +25 XP earned.' : 'Lesson completion removed.';
+                    if (bannerEl) {
+                        bannerEl.textContent = !done
+                            ? 'Lesson completion removed.'
+                            : (res.xp_awarded > 0
+                                ? 'Lesson marked as completed! +' + res.xp_awarded + ' XP earned.'
+                                : 'Lesson marked as completed! (XP already earned for this lesson.)');
+                    }
                 }
             } catch (_) {}
         });
@@ -269,7 +288,7 @@
 (function(){
   const send = (lvl, args) => {
     const msg = Array.from(args).map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
-    parent.postMessage({ __cv_pg_log: true, level: lvl, message: msg }, '*');
+    parent.postMessage({ __cv_pg_log: true, level: lvl, message: msg }, '${parentOrigin}');
   };
   const origLog = console.log;
   const origErr = console.error;
@@ -278,7 +297,7 @@
   window.onerror = function(msg, src, line){ send('error', [msg + ' (line ' + line + ')']); };
 })();
 <\/script>`;
-        pgFrame.srcdoc = `<!doctype html><html><head><style>${pgCss.value}</style></head><body>${pgHtml.value}${bridge}<script>try{${pgJs.value}}catch(e){console.error(e.message);}<\/script></body></html>`;
+        pgFrame.srcdoc = `<!doctype html><html><head><style>${escapeClosingTag(pgCss.value, 'style')}</style></head><body>${pgHtml.value}${bridge}<script>try{${escapeClosingTag(pgJs.value, 'script')}}catch(e){console.error(e.message);}<\/script></body></html>`;
         if (pgConsoleMsg) pgConsoleMsg.textContent = 'Rendered live';
     }
 
