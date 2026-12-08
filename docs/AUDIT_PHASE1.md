@@ -1,5 +1,7 @@
 # Phase-1 Audit — CodeVerse Academy
 
+> **Status update (Phase 2):** all 10 issues below are fixed and verified by `tests/smoke.php`; gamification (levels, streaks, daily goal, leaderboard, badges) and screenshots were added. Details: [SECURITY_FIXES.md](SECURITY_FIXES.md). The original audit text is kept below for the record.
+
 Read-only code audit (app not executed in this pass). Findings ordered by severity.
 
 ## Claims vs. reality
@@ -32,3 +34,5 @@ PDO prepared statements with emulated prepares off; CSRF on mutations with `hash
 
 ## Not verified in this pass
 App boot, page responses, screenshots, `php -l`, DB import — execution was blocked by a security check on the cloned code; needs maintainer approval to run, then phase 1b fixes + screenshots.
+
+*(Resolved in Phase 2 with maintainer approval: app booted on MariaDB + PHP 8.3, pages verified, screenshots captured in `docs/screenshots/`, `php -l` clean, schema/seed/migration imports verified.)*

@@ -1,12 +1,16 @@
 # Database Schema Overview
 
-Normalized InnoDB schema (`utf8mb4_unicode_ci`) with 12 tables:
-- `users`: User accounts, bcrypt password hashes, roles (`student`, `instructor`, `admin`), account status, XP, and skill metadata.
-- `categories`: Course categories (`Web & Frontend`, `Backend & Systems`, `Data & Databases`).
-- `courses`: Programming courses with unique slugs, difficulty levels, accent colors, and publish status.
-- `lessons`: Ordered lessons per course with explanations, starter code, language mode, and expected output.
-- `lesson_completions`: Tracks which lessons each user has completed.
-- `bookmarks`: Saved lessons per user.
-- `lesson_notes`: Per-user, per-lesson personal study notes.
-- `quizzes`, `quiz_questions`, `quiz_options`, `quiz_attempts`: Quiz definitions, questions (`multiple_choice`, `code_output`, `true_false`), options, and graded attempt records.
-- `achievements`, `user_achievements`, `certificates`: Gamification badges and verifiable course completion certificates.
+Normalized InnoDB schema (`utf8mb4_unicode_ci`), 19 tables. Fresh installs:
+`database/schema.sql` + `database/seed.sql`. Existing installs: apply
+`database/migrations/001_gamification.sql` once.
+
+- `users`: accounts, `PASSWORD_DEFAULT` password hashes, roles (`student`, `instructor`, `admin`), status.
+- `user_profiles`: bio, skill level, XP, streak (`streak_days`, `longest_streak`, `last_activity_date`), daily XP goal and XP earned today (`daily_xp_goal`, `xp_today`, `xp_today_date`).
+- `categories`, `learning_paths`: catalog grouping and guided paths.
+- `courses`, `lessons`: catalog content; lessons carry `explanation_html` (sanitized on save/render), starter code and expected output.
+- `quizzes`, `quiz_questions`, `quiz_options`, `quiz_attempts`: assessments and graded attempts.
+- `user_progress`, `bookmarks`, `user_notes`: per-user lesson completion, bookmarks and notes.
+- `xp_events`: XP ledger; `UNIQUE(user_id, source_type, source_id)` makes XP grant-once.
+- `login_attempts`: server-side login rate limiting keyed by IP + email.
+- `achievements`, `user_achievements`, `certificates`: badges and verifiable course certificates.
+- `settings`: site key/value settings.

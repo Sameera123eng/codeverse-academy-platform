@@ -7,8 +7,8 @@ Goal: a W3Schools-class learning experience — broad tutorials, Try-it editor, 
 - ✅ `.env.example`, MIT `LICENSE`, `CONTRIBUTING.md`, this roadmap
 - ✅ Removed non-existent demo credentials from README; documented first-user-admin
 - ✅ Phase-1 audit (`docs/AUDIT_PHASE1.md`)
-- ⏳ Real screenshots (home, courses, lesson, playground, quiz, dashboard, admin) + README screenshots section — requires running the app
-- ⏳ Fix audit issues: XP farming, search API field names, GET logout, config precedence
+- ✅ Real screenshots (home, courses, lesson, playground, quiz, dashboard, leaderboard, login, admin) in `docs/screenshots/` + README screenshots section
+- ✅ Fix audit issues: XP farming, first-admin gate, DB login rate limiting, GET logout, progress integrity, search API field names, config precedence, sandbox messaging, CSP, HTML sanitization (see `docs/SECURITY_FIXES.md`)
 
 ## Phase 2 — Content breadth (the W3Schools gap)
 - ⏳ Full tracks per `docs/LEARNING_PATHS.md`: HTML, CSS, JavaScript, PHP, SQL first; then Python, Java, C#, Rust depth
@@ -23,12 +23,14 @@ Goal: a W3Schools-class learning experience — broad tutorials, Try-it editor, 
 
 ## Phase 4 — Learning system
 - ⏳ Exercises with instant checking, hints, solutions
-- ⏳ Spaced repetition / daily challenge, streaks that actually update
+- ✅ Levels, daily XP goal, streaks that actually update, leaderboard, badges
+- ⏳ Spaced repetition / daily challenge
 - ⏳ Certificates: PDF download, richer verification page
 - ⏳ Instructor role permissions (currently admin-only authoring)
 
 ## Phase 5 — Platform quality
-- ⏳ Automated tests + CI (php -l, smoke tests)
+- ✅ Smoke tests (`tests/smoke.php`, 33 checks)
+- ⏳ CI
 - ⏳ Accessibility pass (keyboard, contrast, labels), SEO/meta, sitemap
 - ⏳ Performance: caching, asset minification, image optimization
 - ⏳ Deployment guide (shared hosting + VPS), backups, error monitoring
