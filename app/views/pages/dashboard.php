@@ -9,7 +9,38 @@
                     XP: <strong class="xp-highlight"><?= (int)($currentUser['xp_points'] ?? 0) ?> XP</strong>
                 </p>
             </div>
-            <a href="<?= Security::e($baseUrl) ?>/courses" class="btn btn-primary">Continue Learning &rarr;</a>
+            <a href="<?= Security::e(View::url('/courses')) ?>" class="btn btn-primary">Continue Learning &rarr;</a>
+        </div>
+
+
+        <div class="panel-card mt-1" aria-label="Level, daily goal and streak">
+            <div class="progress-top">
+                <strong>⭐ Level <?= (int)$level['level'] ?></strong>
+                <span><?= (int)($currentUser['xp_points'] ?? 0) ?> XP total
+                    <?php if ($level['xp_for_next'] !== null): ?>
+                        · <?= (int)$level['xp_for_next'] ?> XP to Level <?= (int)$level['level'] + 1 ?>
+                    <?php else: ?>
+                        · Max level reached
+                    <?php endif; ?>
+                </span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Progress to next level"
+                 aria-valuenow="<?= (int)$level['progress_percent'] ?>" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill" style="width: <?= (int)$level['progress_percent'] ?>%; background: var(--accent-secondary, #818cf8);"></div>
+            </div>
+            <div class="progress-top mt-1">
+                <strong>🎯 Daily goal: <?= (int)$dailyGoal['earned_today'] ?> / <?= (int)$dailyGoal['goal'] ?> XP</strong>
+                <span><?= $dailyGoal['reached'] ? 'Goal reached — great work!' : (int)$dailyGoal['percent'] . '% of today\'s goal' ?></span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Daily XP goal progress"
+                 aria-valuenow="<?= (int)$dailyGoal['percent'] ?>" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-fill" style="width: <?= (int)$dailyGoal['percent'] ?>%; background: #34d399;"></div>
+            </div>
+            <p class="muted mt-1">
+                🔥 Current streak: <strong><?= (int)($currentUser['streak_days'] ?? 0) ?> day<?= (int)($currentUser['streak_days'] ?? 0) === 1 ? '' : 's' ?></strong>
+                · Longest streak: <strong><?= (int)($currentUser['longest_streak'] ?? 0) ?> days</strong>
+                · <a href="<?= Security::e(View::url('/leaderboard')) ?>">View leaderboard</a>
+            </p>
         </div>
 
         <div class="dash-stats-grid">
@@ -97,6 +128,16 @@
                         <div class="form-group">
                             <label for="profLang">Favorite Language</label>
                             <input type="text" id="profLang" name="preferred_language" value="<?= Security::e($currentUser['preferred_language'] ?? '') ?>" placeholder="Python, Rust, SQL...">
+                        </div>
+                        <div class="form-group">
+                            <label for="profGoal">Daily XP Goal</label>
+                            <select id="profGoal" name="daily_xp_goal">
+                                <?php foreach ([10, 20, 30, 50, 100] as $goal): ?>
+                                    <option value="<?= $goal ?>" <?= ((int)($currentUser['daily_xp_goal'] ?? 50) === $goal) ? 'selected' : '' ?>>
+                                        <?= $goal ?> XP / day
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
                         <div class="form-group">
                             <label for="profBio">Bio</label>

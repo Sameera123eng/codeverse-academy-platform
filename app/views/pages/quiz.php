@@ -15,6 +15,11 @@
                     You scored <strong><?= (int)$result['score'] ?></strong> out of <strong><?= (int)$result['total'] ?></strong>
                     (<strong><?= Security::e($result['percent']) ?>%</strong> · Pass mark: <?= (int)$quiz['pass_percentage'] ?>%)
                 </p>
+                <?php if (!empty($result['xp_awarded'])): ?>
+                    <p><strong class="xp-highlight">+<?= (int)$result['xp_awarded'] ?> XP earned!</strong></p>
+                <?php elseif ($result['passed']): ?>
+                    <p class="muted">XP for this quiz was already earned on your first pass.</p>
+                <?php endif; ?>
                 <a href="<?= Security::e($baseUrl) ?>/quiz/<?= (int)$quiz['id'] ?>" class="btn btn-sm btn-outline">Retry Quiz</a>
             </div>
 

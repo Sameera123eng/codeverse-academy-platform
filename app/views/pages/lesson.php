@@ -14,9 +14,8 @@
                             data-url="<?= Security::e(View::url('/api/progress/toggle')) ?>"
                             data-csrf="<?= Security::e($csrfToken) ?>"
                             data-lesson-id="<?= (int)$lesson['id'] ?>"
-                            data-course-id="<?= (int)$course['id'] ?>"
                             class="btn btn-sm <?= $isCompleted ? 'btn-success' : 'btn-primary' ?>">
-                        <?= $isCompleted ? '✓ Completed' : 'Mark as Complete (+25 XP)' ?>
+                        <?= $isCompleted ? '✓ Completed' : (!empty($xpAwarded) ? 'Mark as Complete' : 'Mark as Complete (+25 XP)') ?>
                     </button>
                     <button type="button"
                             id="btnToggleBookmark"
@@ -47,7 +46,7 @@
 
                 <h2>Concept &amp; Explanation</h2>
                 <div class="prose">
-                    <?= $lesson['explanation_html'] ?>
+                    <?= Security::sanitizeHtml((string)$lesson['explanation_html']) ?>
                 </div>
 
                 <div class="expected-box">
