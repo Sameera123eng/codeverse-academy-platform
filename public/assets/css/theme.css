@@ -1294,3 +1294,44 @@ body {
 }
 
 .btn { white-space: nowrap; }
+
+/* === Phase 4: Arabic RTL (html[dir="rtl"], toggled via ?lang=ar|en) === */
+/* Arabic-capable font stack; no letter-spacing on Arabic (it breaks joining). */
+[dir="rtl"] body {
+    font-family: 'Segoe UI', Tahoma, 'Noto Kufi Arabic', 'Noto Sans Arabic', system-ui, sans-serif;
+    letter-spacing: normal;
+}
+[dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] h4 { letter-spacing: normal; line-height: 1.5; }
+[dir="rtl"] p, [dir="rtl"] li, [dir="rtl"] .lead { line-height: 1.9; }
+
+/* Directional arrows flip with the reading direction. */
+.dir-arrow { display: inline-block; }
+[dir="rtl"] .dir-arrow { transform: scaleX(-1); }
+
+/* Physical properties used elsewhere in this file, mirrored for RTL. */
+[dir="rtl"] .lesson-num { margin-right: 0; margin-left: 0.5rem; }
+[dir="rtl"] .learn-sidebar { border-right: 0; border-left: 1px solid var(--border-subtle); }
+[dir="rtl"] .data-table th, [dir="rtl"] .data-table td { text-align: right; }
+[dir="rtl"] .breakdown-card { border-left: 0; }
+[dir="rtl"] .breakdown-card.is-right { border-right: 4px solid var(--accent-success); }
+[dir="rtl"] .breakdown-card.is-wrong { border-right: 4px solid var(--accent-danger); }
+[dir="rtl"] .search-dropdown { right: auto; left: 0; }
+[dir="rtl"] .skip-link { left: auto; right: -9999px; border-radius: 0 0 0 8px; }
+[dir="rtl"] .skip-link:focus { right: 0; }
+@media (max-width: 900px) {
+    [dir="rtl"] .learn-sidebar { border-left: 0; }
+    [dir="rtl"] .primary-nav { align-items: flex-start; }
+}
+
+/* Code, editors, consoles and Latin-only inputs stay LTR inside RTL pages. */
+[dir="rtl"] pre, [dir="rtl"] code, [dir="rtl"] .code-editor, [dir="rtl"] .code-textarea,
+[dir="rtl"] .pg-pane textarea, [dir="rtl"] .console-box, [dir="rtl"] .lesson-console-box,
+[dir="rtl"] .q-code, [dir="rtl"] input[type="email"], [dir="rtl"] input[type="password"],
+[dir="rtl"] input[type="url"], [dir="rtl"] .brand, [dir="rtl"] .window-dots {
+    direction: ltr;
+    text-align: left;
+    unicode-bidi: isolate;
+}
+/* Progress fills grow from the inline-start edge in both directions. */
+[dir="rtl"] .progress-track { direction: rtl; }
+.lang-toggle { font-weight: 600; }
