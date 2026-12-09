@@ -1,0 +1,81 @@
+name: CI
+
+"on":
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: PHP ${{ matrix.php }} + MariaDB smoke tests
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3']
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci_root_password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      APP_DEBUG: 'true'
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      # database/schema.sql creates and USEs codeverse_db; seed.sql USEs it too.
+      DB_DATABASE: codeverse_db
+      DB_USERNAME: root
+      DB_PASSWORD: ci_root_password
+      ALLOW_FIRST_ADMIN: '0'
+      SMOKE_BASE_URL: http://127.0.0.1:8099/index.php
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_mysql, mbstring
+          coverage: none
+
+      - name: Lint every PHP file
+        run: find . -path ./.git -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Import schema and seed
+        run: |
+          if ! command -v mysql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq mariadb-client
+          fi
+          for i in $(seq 1 30); do
+            mysqladmin ping -h "$DB_HOST" -P "$DB_PORT" -u root -p"$DB_PASSWORD" --silent && break
+            sleep 2
+          done
+          mysql -h "$DB_HOST" -P "$DB_PORT" -u root -p"$DB_PASSWORD" < database/schema.sql
+          mysql -h "$DB_HOST" -P "$DB_PORT" -u root -p"$DB_PASSWORD" < database/seed.sql
+
+      - name: Start app and run smoke tests
+        run: |
+          php -S 127.0.0.1:8099 -t . > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS -o /dev/null "$SMOKE_BASE_URL/" && break
+            sleep 1
+          done
+          php tests/smoke.php
+
+      - name: Show server log on failure
+        if: failure()
+        run: cat server.log || true
