@@ -85,9 +85,19 @@
                         searchResults.hidden = false;
                         return;
                     }
-                    searchResults.innerHTML = items.slice(0, 6).map(item =>
-                        `<a href="${base}/index.php${item.url || ''}" class="search-item">${item.title || ''} <small>${item.type || ''}</small></a>`
-                    ).join('');
+                    // item.url is already a full app URL (View::url() on the
+                    // server, including index.php) — use it as-is. Build DOM
+                    // nodes with textContent so title/type can never inject HTML.
+                    searchResults.replaceChildren(...items.slice(0, 6).map(item => {
+                        const a = document.createElement('a');
+                        a.href = item.url || '#';
+                        a.className = 'search-item';
+                        a.append(document.createTextNode((item.title || '') + ' '));
+                        const small = document.createElement('small');
+                        small.textContent = item.type || '';
+                        a.append(small);
+                        return a;
+                    }));
                     searchResults.hidden = false;
                 } catch (_) {}
             }, 180);
