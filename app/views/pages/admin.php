@@ -1,31 +1,38 @@
+<?php
+/* UI language: ?lang=ar|en > session > cookie > English (see layouts/main.php). */
+$cvLang = in_array($_GET['lang'] ?? '', ['ar', 'en'], true) ? $_GET['lang']
+    : (in_array($_SESSION['cv_lang'] ?? '', ['ar', 'en'], true) ? $_SESSION['cv_lang']
+    : (in_array($_COOKIE['cv_lang'] ?? '', ['ar', 'en'], true) ? $_COOKIE['cv_lang'] : 'en'));
+$cvAr = $cvLang === 'ar';
+?>
 <section class="section">
     <div class="container">
-        <h1>Admin Control Center</h1>
-        <p class="muted">Manage courses, interactive lessons, and user permissions with server-side RBAC enforcement.</p>
+        <h1><?= $cvAr ? 'مركز تحكم الإدارة' : 'Admin Control Center' ?></h1>
+        <p class="muted"><?= $cvAr ? 'إدارة الدورات والدروس التفاعلية وصلاحيات المستخدمين مع فرض صلاحيات من الخادم.' : 'Manage courses, interactive lessons, and user permissions with server-side RBAC enforcement.' ?></p>
 
         <div class="dash-stats-grid">
-            <div class="stat-card"><span class="stat-num"><?= (int)$stats['users'] ?></span><span class="muted">Registered Users</span></div>
-            <div class="stat-card"><span class="stat-num"><?= (int)$stats['courses'] ?></span><span class="muted">Courses</span></div>
-            <div class="stat-card"><span class="stat-num"><?= (int)$stats['lessons'] ?></span><span class="muted">Interactive Lessons</span></div>
-            <div class="stat-card"><span class="stat-num"><?= (int)$stats['completions'] ?></span><span class="muted">Lesson Completions</span></div>
-            <div class="stat-card"><span class="stat-num"><?= (int)$stats['quizzes'] ?></span><span class="muted">Quiz Submissions</span></div>
+            <div class="stat-card"><span class="stat-num"><?= (int)$stats['users'] ?></span><span class="muted"><?= $cvAr ? 'مستخدمون مسجلون' : 'Registered Users' ?></span></div>
+            <div class="stat-card"><span class="stat-num"><?= (int)$stats['courses'] ?></span><span class="muted"><?= $cvAr ? 'دورات' : 'Courses' ?></span></div>
+            <div class="stat-card"><span class="stat-num"><?= (int)$stats['lessons'] ?></span><span class="muted"><?= $cvAr ? 'دروس تفاعلية' : 'Interactive Lessons' ?></span></div>
+            <div class="stat-card"><span class="stat-num"><?= (int)$stats['completions'] ?></span><span class="muted"><?= $cvAr ? 'دروس مكتملة' : 'Lesson Completions' ?></span></div>
+            <div class="stat-card"><span class="stat-num"><?= (int)$stats['quizzes'] ?></span><span class="muted"><?= $cvAr ? 'تسليمات اختبارات' : 'Quiz Submissions' ?></span></div>
         </div>
 
         <div class="two-col-layout mt-2">
             <div class="panel-card">
-                <h2>Create New Course</h2>
-                <form method="POST" action="<?= Security::e($baseUrl) ?>/admin/courses/create" class="stack-form">
+                <h2><?= $cvAr ? 'إنشاء دورة جديدة' : 'Create New Course' ?></h2>
+                <form method="POST" action="<?= Security::e(View::url('/admin/courses/create')) ?>" class="stack-form">
                     <input type="hidden" name="_csrf" value="<?= Security::e($csrfToken) ?>">
                     <div class="form-group">
-                        <label for="cTitle">Course Title</label>
+                        <label for="cTitle"><?= $cvAr ? 'عنوان الدورة' : 'Course Title' ?></label>
                         <input type="text" id="cTitle" name="title" required placeholder="e.g., Master Go">
                     </div>
                     <div class="form-group">
-                        <label for="cSub">Subtitle</label>
+                        <label for="cSub"><?= $cvAr ? 'العنوان الفرعي' : 'Subtitle' ?></label>
                         <input type="text" id="cSub" name="subtitle" placeholder="e.g., Fast Concurrent Services">
                     </div>
                     <div class="form-group">
-                        <label for="cCat">Category</label>
+                        <label for="cCat"><?= $cvAr ? 'التصنيف' : 'Category' ?></label>
                         <select id="cCat" name="category_id">
                             <?php foreach ($categories as $cat): ?>
                                 <option value="<?= (int)$cat['id'] ?>"><?= Security::e($cat['name']) ?></option>
@@ -33,41 +40,41 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="cDiff">Difficulty</label>
+                        <label for="cDiff"><?= $cvAr ? 'الصعوبة' : 'Difficulty' ?></label>
                         <select id="cDiff" name="difficulty">
-                            <option value="beginner">Beginner</option>
-                            <option value="intermediate">Intermediate</option>
-                            <option value="advanced">Advanced</option>
+                            <option value="beginner"><?= $cvAr ? 'مبتدئ' : 'Beginner' ?></option>
+                            <option value="intermediate"><?= $cvAr ? 'متوسط' : 'Intermediate' ?></option>
+                            <option value="advanced"><?= $cvAr ? 'متقدم' : 'Advanced' ?></option>
                         </select>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="cLang">Language Key</label>
+                            <label for="cLang"><?= $cvAr ? 'مفتاح اللغة' : 'Language Key' ?></label>
                             <input type="text" id="cLang" name="language_key" value="go">
                         </div>
                         <div class="form-group">
-                            <label for="cBadge">Badge</label>
+                            <label for="cBadge"><?= $cvAr ? 'الشارة' : 'Badge' ?></label>
                             <input type="text" id="cBadge" name="icon_badge" value="GO" maxlength="8">
                         </div>
                         <div class="form-group">
-                            <label for="cColor">Accent Hex</label>
+                            <label for="cColor"><?= $cvAr ? 'لون التمييز' : 'Accent Hex' ?></label>
                             <input type="color" id="cColor" name="accent_color" value="#38bdf8">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="cDesc">Description</label>
+                        <label for="cDesc"><?= $cvAr ? 'الوصف' : 'Description' ?></label>
                         <textarea id="cDesc" name="description" rows="2"></textarea>
                     </div>
-                    <button type="submit" class="btn btn-primary">Publish Course</button>
+                    <button type="submit" class="btn btn-primary"><?= $cvAr ? 'نشر الدورة' : 'Publish Course' ?></button>
                 </form>
             </div>
 
             <div class="panel-card">
-                <h2>Add Interactive Lesson</h2>
-                <form method="POST" action="<?= Security::e($baseUrl) ?>/admin/lessons/create" class="stack-form">
+                <h2><?= $cvAr ? 'إضافة درس تفاعلي' : 'Add Interactive Lesson' ?></h2>
+                <form method="POST" action="<?= Security::e(View::url('/admin/lessons/create')) ?>" class="stack-form">
                     <input type="hidden" name="_csrf" value="<?= Security::e($csrfToken) ?>">
                     <div class="form-group">
-                        <label for="lCourse">Target Course</label>
+                        <label for="lCourse"><?= $cvAr ? 'الدورة المستهدفة' : 'Target Course' ?></label>
                         <select id="lCourse" name="course_id" required>
                             <?php foreach ($courses as $c): ?>
                                 <option value="<?= (int)$c['id'] ?>"><?= Security::e($c['title']) ?></option>
@@ -75,12 +82,12 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="lTitle">Lesson Title</label>
+                        <label for="lTitle"><?= $cvAr ? 'عنوان الدرس' : 'Lesson Title' ?></label>
                         <input type="text" id="lTitle" name="title" required placeholder="e.g., Variables & Constants">
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="lLang">Sandbox Mode</label>
+                            <label for="lLang"><?= $cvAr ? 'وضع المختبر' : 'Sandbox Mode' ?></label>
                             <select id="lLang" name="code_language">
                                 <option value="html">html (Live DOM + JS)</option>
                                 <option value="python">python</option>
@@ -92,51 +99,51 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="lOrder">Order #</label>
+                            <label for="lOrder"><?= $cvAr ? 'الترتيب' : 'Order #' ?></label>
                             <input type="number" id="lOrder" name="lesson_order" value="3" min="1">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="lSummary">Summary</label>
+                        <label for="lSummary"><?= $cvAr ? 'الملخص' : 'Summary' ?></label>
                         <input type="text" id="lSummary" name="summary" placeholder="Short lesson summary">
                     </div>
                     <div class="form-group">
-                        <label for="lExp">Explanation (HTML)</label>
+                        <label for="lExp"><?= $cvAr ? 'الشرح (HTML)' : 'Explanation (HTML)' ?></label>
                         <textarea id="lExp" name="explanation_html" rows="2" placeholder="<p>Explain the concept clearly.</p>"></textarea>
                     </div>
                     <div class="form-group">
-                        <label for="lCode">Starter Code</label>
+                        <label for="lCode"><?= $cvAr ? 'الكود الابتدائي' : 'Starter Code' ?></label>
                         <textarea id="lCode" name="starter_code" rows="3"></textarea>
                     </div>
                     <div class="form-group">
-                        <label for="lOut">Expected Output</label>
+                        <label for="lOut"><?= $cvAr ? 'المخرجات المتوقعة' : 'Expected Output' ?></label>
                         <input type="text" id="lOut" name="expected_output" placeholder="Expected result">
                     </div>
-                    <button type="submit" class="btn btn-accent">Create Lesson</button>
+                    <button type="submit" class="btn btn-accent"><?= $cvAr ? 'إنشاء الدرس' : 'Create Lesson' ?></button>
                 </form>
             </div>
         </div>
 
         <div class="panel-card mt-2">
-            <h2>Courses Management</h2>
+            <h2><?= $cvAr ? 'إدارة الدورات' : 'Courses Management' ?></h2>
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
-                        <tr><th>Title</th><th>Category</th><th>Level</th><th>Lessons</th><th>Status</th><th>Action</th></tr>
+                        <tr><th><?= $cvAr ? 'العنوان' : 'Title' ?></th><th><?= $cvAr ? 'التصنيف' : 'Category' ?></th><th><?= $cvAr ? 'المستوى' : 'Level' ?></th><th><?= $cvAr ? 'الدروس' : 'Lessons' ?></th><th><?= $cvAr ? 'الحالة' : 'Status' ?></th><th><?= $cvAr ? 'إجراء' : 'Action' ?></th></tr>
                     </thead>
                     <tbody>
                         <?php foreach ($courses as $c): ?>
                             <tr>
-                                <td><a href="<?= Security::e($baseUrl) ?>/course/<?= Security::e($c['slug']) ?>"><?= Security::e($c['title']) ?></a></td>
+                                <td><a href="<?= Security::e(View::url('/course/' . $c['slug'])) ?>"><?= Security::e($c['title']) ?></a></td>
                                 <td><?= Security::e($c['category_name'] ?? 'General') ?></td>
                                 <td><?= Security::e(ucfirst($c['difficulty'])) ?></td>
                                 <td><?= (int)$c['lesson_count'] ?></td>
-                                <td><?= ((int)$c['is_published'] === 1) ? '<span class="badge-ok">Published</span>' : '<span class="badge-warn">Draft</span>' ?></td>
+                                <td><?= ((int)$c['is_published'] === 1) ? '<span class="badge-ok">' . ($cvAr ? 'منشورة' : 'Published') . '</span>' : '<span class="badge-warn">' . ($cvAr ? 'مسودة' : 'Draft') . '</span>' ?></td>
                                 <td>
-                                    <form method="POST" action="<?= Security::e($baseUrl) ?>/admin/courses/toggle" class="inline-form">
+                                    <form method="POST" action="<?= Security::e(View::url('/admin/courses/toggle')) ?>" class="inline-form">
                                         <input type="hidden" name="_csrf" value="<?= Security::e($csrfToken) ?>">
                                         <input type="hidden" name="course_id" value="<?= (int)$c['id'] ?>">
-                                        <button type="submit" class="btn btn-sm btn-ghost">Toggle Status</button>
+                                        <button type="submit" class="btn btn-sm btn-ghost"><?= $cvAr ? 'تبديل الحالة' : 'Toggle Status' ?></button>
                                     </form>
                                 </td>
                             </tr>
@@ -147,11 +154,11 @@
         </div>
 
         <div class="panel-card mt-2">
-            <h2>Users &amp; Role Management</h2>
+            <h2><?= $cvAr ? 'إدارة المستخدمين والأدوار' : 'Users &amp; Role Management' ?></h2>
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
-                        <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Update</th></tr>
+                        <tr><th><?= $cvAr ? 'الاسم' : 'Name' ?></th><th><?= $cvAr ? 'البريد الإلكتروني' : 'Email' ?></th><th><?= $cvAr ? 'الدور' : 'Role' ?></th><th><?= $cvAr ? 'الحالة' : 'Status' ?></th><th><?= $cvAr ? 'تحديث' : 'Update' ?></th></tr>
                     </thead>
                     <tbody>
                         <?php foreach ($users as $u): ?>
@@ -161,7 +168,7 @@
                                 <td><?= Security::e($u['role']) ?></td>
                                 <td><?= Security::e($u['status']) ?></td>
                                 <td>
-                                    <form method="POST" action="<?= Security::e($baseUrl) ?>/admin/users/role" class="inline-role-form">
+                                    <form method="POST" action="<?= Security::e(View::url('/admin/users/role')) ?>" class="inline-role-form">
                                         <input type="hidden" name="_csrf" value="<?= Security::e($csrfToken) ?>">
                                         <input type="hidden" name="user_id" value="<?= (int)$u['id'] ?>">
                                         <select name="role" aria-label="Role for <?= Security::e($u['name']) ?>">
@@ -170,10 +177,10 @@
                                             <?php endforeach; ?>
                                         </select>
                                         <select name="status" aria-label="Status for <?= Security::e($u['name']) ?>">
-                                            <option value="active" <?= ($u['status'] === 'active') ? 'selected' : '' ?>>Active</option>
-                                            <option value="suspended" <?= ($u['status'] === 'suspended') ? 'selected' : '' ?>>Suspended</option>
+                                            <option value="active" <?= ($u['status'] === 'active') ? 'selected' : '' ?>><?= $cvAr ? 'نشط' : 'Active' ?></option>
+                                            <option value="suspended" <?= ($u['status'] === 'suspended') ? 'selected' : '' ?>><?= $cvAr ? 'موقوف' : 'Suspended' ?></option>
                                         </select>
-                                        <button type="submit" class="btn btn-sm btn-outline">Apply</button>
+                                        <button type="submit" class="btn btn-sm btn-outline"><?= $cvAr ? 'تطبيق' : 'Apply' ?></button>
                                     </form>
                                 </td>
                             </tr>

@@ -1,3 +1,10 @@
+<?php
+/* UI language: ?lang=ar|en > session > cookie > English (see layouts/main.php). */
+$cvLang = in_array($_GET['lang'] ?? '', ['ar', 'en'], true) ? $_GET['lang']
+    : (in_array($_SESSION['cv_lang'] ?? '', ['ar', 'en'], true) ? $_SESSION['cv_lang']
+    : (in_array($_COOKIE['cv_lang'] ?? '', ['ar', 'en'], true) ? $_COOKIE['cv_lang'] : 'en'));
+$cvAr = $cvLang === 'ar';
+?>
 <section class="hero-section">
     <div class="hero-3d-stage" aria-hidden="true">
         <div class="cube-3d cube-violet">
@@ -14,19 +21,19 @@
 
     <div class="container hero-grid">
         <div class="hero-copy">
-            <span class="pill-badge">Sameera Khaled Altashi — Interactive EdTech Platform</span>
-            <h1>Unlock the Universe of Code: Master Modern Programming</h1>
+            <span class="pill-badge"><bdi>Sameera Khaled Altashi</bdi> — <?= $cvAr ? 'منصة تعليم تفاعلية' : 'Interactive EdTech Platform' ?></span>
+            <h1><?= $cvAr ? 'افتح عالم البرمجة: أتقن البرمجة الحديثة' : 'Unlock the Universe of Code: Master Modern Programming' ?></h1>
             <p class="lead">
-                Coding for everyone — learn Python, JavaScript, Java, C#, SQL, Rust, and Web Development through structured lessons, a sandboxed live code editor, smart quizzes, and real progress tracking.
+                <?= $cvAr ? 'البرمجة للجميع — تعلّم Python وJavaScript وJava وC# وSQL وRust وتطوير الويب عبر دروس منظمة ومحرر كود مباشر معزول واختبارات ذكية وتتبع حقيقي للتقدم.' : 'Coding for everyone — learn Python, JavaScript, Java, C#, SQL, Rust, and Web Development through structured lessons, a sandboxed live code editor, smart quizzes, and real progress tracking.' ?>
             </p>
             <div class="hero-actions">
-                <a href="<?= Security::e(View::url('/courses')) ?>" class="btn btn-primary btn-lg">Start Learning Now</a>
-                <a href="<?= Security::e(View::url('/playground')) ?>" class="btn btn-outline btn-lg">Open Live Sandbox</a>
+                <a href="<?= Security::e(View::url('/courses')) ?>" class="btn btn-primary btn-lg"><?= $cvAr ? 'ابدأ التعلم الآن' : 'Start Learning Now' ?></a>
+                <a href="<?= Security::e(View::url('/playground')) ?>" class="btn btn-outline btn-lg"><?= $cvAr ? 'افتح مختبر الكود المباشر' : 'Open Live Sandbox' ?></a>
             </div>
             <div class="hero-metrics">
-                <div><strong>7</strong><span>Core Tracks</span></div>
-                <div><strong>14+</strong><span>Interactive Lessons</span></div>
-                <div><strong>100%</strong><span>Sandboxed Execution</span></div>
+                <div><strong><?= count($courses) ?></strong><span><?= $cvAr ? 'مسارات أساسية' : 'Core Tracks' ?></span></div>
+                <div><strong><?= array_sum(array_map(static fn($c) => (int)($c['lesson_count'] ?? 0), $courses)) ?>+</strong><span><?= $cvAr ? 'دروس تفاعلية' : 'Interactive Lessons' ?></span></div>
+                <div><strong>100%</strong><span><?= $cvAr ? 'تنفيذ معزول وآمن' : 'Sandboxed Execution' ?></span></div>
             </div>
         </div>
 
@@ -48,10 +55,10 @@ console.log(launchUniverse("Sameera Khaled Altashi"));</code></pre>
     <div class="container">
         <div class="section-head">
             <div>
-                <h2>Explore Programming Languages</h2>
-                <p class="muted">Every language from the Sameera Khaled Altashi curriculum, upgraded with custom visual artwork, interactive sandboxes, and quizzes.</p>
+                <h2><?= $cvAr ? 'استكشف لغات البرمجة' : 'Explore Programming Languages' ?></h2>
+                <p class="muted"><?= $cvAr ? 'كل لغة من منهج سميرة خالد الطشي، مطوّرة برسوم مخصصة ومختبرات تفاعلية واختبارات.' : 'Every language from the Sameera Khaled Altashi curriculum, upgraded with custom visual artwork, interactive sandboxes, and quizzes.' ?></p>
             </div>
-            <a href="<?= Security::e(View::url('/courses')) ?>" class="btn btn-ghost">View All Courses &rarr;</a>
+            <a href="<?= Security::e(View::url('/courses')) ?>" class="btn btn-ghost"><?= $cvAr ? 'عرض كل الدورات' : 'View All Courses' ?> <span class="dir-arrow" aria-hidden="true">→</span></a>
         </div>
 
         <div class="cards-grid">
@@ -130,8 +137,8 @@ console.log(launchUniverse("Sameera Khaled Altashi"));</code></pre>
                     <p class="card-sub"><?= Security::e($course['subtitle']) ?></p>
                     <p class="muted"><?= Security::e($course['description']) ?></p>
                     <div class="card-footer">
-                        <span class="lesson-count"><?= (int)($course['lesson_count'] ?? 0) ?> Interactive Lessons</span>
-                        <a href="<?= Security::e(View::url('/course/' . $course['slug'])) ?>" class="btn btn-sm btn-primary">Explore &rarr;</a>
+                        <span class="lesson-count"><?= (int)($course['lesson_count'] ?? 0) ?> <?= $cvAr ? 'دروس تفاعلية' : 'Interactive Lessons' ?></span>
+                        <a href="<?= Security::e(View::url('/course/' . $course['slug'])) ?>" class="btn btn-sm btn-primary"><?= $cvAr ? 'استكشف' : 'Explore' ?> <span class="dir-arrow" aria-hidden="true">→</span></a>
                     </div>
                 </article>
             <?php endforeach; ?>
@@ -144,8 +151,8 @@ console.log(launchUniverse("Sameera Khaled Altashi"));</code></pre>
     <div class="container">
         <div class="section-head">
             <div>
-                <h2>Structured Learning Paths</h2>
-                <p class="muted">Follow curated multi-language roadmaps from beginner fundamentals to systems engineering.</p>
+                <h2><?= $cvAr ? 'مسارات تعلم منظمة' : 'Structured Learning Paths' ?></h2>
+                <p class="muted"><?= $cvAr ? 'اتبع خرائط طريق مختارة متعددة اللغات من أساسيات المبتدئين إلى هندسة الأنظمة.' : 'Follow curated multi-language roadmaps from beginner fundamentals to systems engineering.' ?></p>
             </div>
         </div>
         <div class="paths-grid">
@@ -153,7 +160,7 @@ console.log(launchUniverse("Sameera Khaled Altashi"));</code></pre>
                 <div class="path-card tilt-3d">
                     <div class="card-top">
                         <span class="diff-tag diff-<?= Security::e($path['difficulty']) ?>"><?= Security::e(ucfirst($path['difficulty'])) ?></span>
-                        <span class="muted">~<?= (int)$path['estimated_hours'] ?> Hours</span>
+                        <span class="muted">~<?= (int)$path['estimated_hours'] ?> <?= $cvAr ? 'ساعة' : 'Hours' ?></span>
                     </div>
                     <h3><?= Security::e($path['title']) ?></h3>
                     <p class="muted"><?= Security::e($path['description']) ?></p>

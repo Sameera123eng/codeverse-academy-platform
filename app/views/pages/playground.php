@@ -2,8 +2,8 @@
     <div class="container">
         <div class="section-head">
             <div>
-                <h1>Interactive Web Code Playground</h1>
-                <p class="muted">Write HTML, CSS, and JavaScript side by side with instant sandboxed browser preview.</p>
+                <h1>Interactive Code Playground</h1>
+                <p class="muted">Write HTML, CSS, and JavaScript side by side with instant sandboxed browser preview — then run real Python, SQL, Java, C#, Rust, and PHP in the Language Lab below. No simulated output: every result is produced by actually executing your code.</p>
             </div>
             <div class="sandbox-btns">
                 <select id="playgroundPreset" aria-label="Load starter example">
@@ -74,6 +74,74 @@ button {
                 </div>
                 <iframe id="pgFrame" title="Playground Output Preview" sandbox="allow-scripts" class="pg-iframe"></iframe>
             </div>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="languageLab"
+         data-execute-url="<?= Security::e(View::url('/api/execute')) ?>"
+         data-csrf="<?= Security::e($csrfToken) ?>">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <h2>Language Lab — Real Execution</h2>
+                <p class="muted">
+                    Python runs in your browser via Pyodide (WebAssembly) and SQL via sql.js
+                    (SQLite/WebAssembly) against a seeded demo database
+                    (<code>students</code>, <code>courses</code>, <code>enrollments</code>).
+                    Java, C#, Rust, and PHP are compiled and run by Judge0 CE
+                    (ce.judge0.com) through this site's server proxy — your code is sent there
+                    to execute, with size, timeout, and rate limits. First Python/SQL run
+                    downloads the runtime from the jsDelivr CDN and can take a few seconds.
+                </p>
+            </div>
+            <div class="sandbox-btns">
+                <select id="labLanguage" aria-label="Choose a language to run">
+                    <option value="python" selected>Python — Pyodide in browser</option>
+                    <option value="sql">SQL — sql.js demo database</option>
+                    <option value="java">Java — Judge0 CE</option>
+                    <option value="csharp">C# — Judge0 CE</option>
+                    <option value="rust">Rust — Judge0 CE</option>
+                    <option value="php">PHP — Judge0 CE</option>
+                </select>
+                <button type="button" id="labRunBtn" class="btn btn-primary">▶ Run Code</button>
+                <button type="button" id="labResetBtn" class="btn btn-ghost">Reset Sample</button>
+            </div>
+        </div>
+
+        <div class="pg-workspace">
+            <div class="pg-pane">
+                <div class="pg-pane-head">
+                    <span id="labCodeLabel">Python</span>
+                    <button type="button" class="copy-pane" data-target="labCode">Copy</button>
+                </div>
+                <textarea id="labCode" spellcheck="false" aria-label="Language Lab code editor">def greet(name):
+    return f"Hello, {name}! Welcome to CodeVerse."
+
+print(greet("World"))
+print("Odd squares:", [n ** 2 for n in range(1, 6) if n % 2 == 1])</textarea>
+            </div>
+
+            <div class="pg-pane">
+                <div class="pg-pane-head"><span>Standard input (stdin) — one value per line, for input() / Scanner / Console.ReadLine() / read_line / fgets(STDIN)</span></div>
+                <textarea id="labStdin" spellcheck="false" aria-label="Standard input for your program" placeholder="Optional input your program reads…"></textarea>
+            </div>
+
+            <div class="pg-preview-wrap">
+                <div class="pg-pane-head">
+                    <span>Real Output</span>
+                    <span id="labStatus" class="muted" aria-live="polite">Ready</span>
+                </div>
+                <pre id="labOutput" class="lesson-console-box">Press “Run Code” to execute for real.</pre>
+            </div>
+
+            <p class="muted">
+                SQL note: queries run against the seeded demo database; if your script creates
+                its own tables that clash with the demo schema (for example
+                <code>CREATE TABLE students …</code>), it is retried once on a fresh empty
+                database and the output says which database was used.
+                HTML/CSS/JavaScript run in the sandboxed preview above.
+            </p>
         </div>
     </div>
 </section>
