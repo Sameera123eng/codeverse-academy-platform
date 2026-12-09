@@ -121,6 +121,19 @@ final class HomeController
             ['term' => 'List Comprehension', 'cat' => 'Python', 'desc' => 'A concise Python expression `[expr for item in iterable if cond]` for constructing filtered or transformed lists.'],
             ['term' => 'LINQ', 'cat' => 'C#', 'desc' => 'Language Integrated Query in C# allowing declarative filtering and projection over collections.'],
         ];
+        // Prefer the seeded glossary_terms table (48 terms, migration 002);
+        // fall back to the hardcoded list above if the table is missing
+        // (older install) or empty, so the page never breaks.
+        try {
+            $rows = Database::getInstance()
+                ->query('SELECT term, category AS cat, definition AS `desc` FROM glossary_terms ORDER BY sort_order, term')
+                ->fetchAll();
+            if (is_array($rows) && $rows !== []) {
+                $terms = $rows;
+            }
+        } catch (Throwable) {
+            // Table missing / DB unavailable: keep hardcoded fallback.
+        }
         View::render('pages/glossary', [
             'title' => 'Programming Glossary & FAQ — CodeVerse Academy',
             'terms' => $terms,
