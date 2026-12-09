@@ -16,6 +16,11 @@ declare(strict_types=1);
  *
  * Exits 0 when every check passes, 1 otherwise. Creates one throwaway
  * test user per run.
+ *
+ * Phase 4 additions: static route/link/form audit against public/index.php,
+ * a rendered-link crawl, every major page GET, form-endpoint existence,
+ * Arabic RTL toggle + persistence, and discovery-based (count-agnostic)
+ * course/lesson/quiz selection so seed expansion does not break the suite.
  */
 
 $root = dirname(__DIR__);
@@ -129,21 +134,151 @@ putenv('SMOKE_CFG');
 putenv('SMOKE_ZERO');
 @unlink($tmpEnv);
 
+
+// ---------- Route / link / form audit helpers ----------
+/** @return array<int,array{0:string,1:string}> [method, pattern] from the front controller */
+function routeTable(string $root): array
+{
+    $src = (string)file_get_contents($root . '/public/index.php');
+    preg_match_all("/\\\$router->(get|post)\\('([^']+)'/", $src, $m, PREG_SET_ORDER);
+    return array_map(static fn($r) => [strtoupper($r[1]), $r[2]], $m);
+}
+
+function pathMatchesRoute(array $routes, string $method, string $path): bool
+{
+    foreach ($routes as [$m, $pattern]) {
+        if ($m !== $method) {
+            continue;
+        }
+        $regex = '#^' . preg_replace('#\{[a-zA-Z0-9_]+\}#', '[^/]+', $pattern) . '$#';
+        if (preg_match($regex, $path)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Strip origin, query, fragment and the /index.php front-controller prefix. */
+function normalizePath(string $url): string
+{
+    $path = (string)(parse_url(html_entity_decode($url, ENT_QUOTES, 'UTF-8'), PHP_URL_PATH) ?: '/');
+    if ($path === '/index.php') {
+        return '/';
+    }
+    if (str_starts_with($path, '/index.php/')) {
+        $path = substr($path, strlen('/index.php'));
+    }
+    return $path === '' ? '/' : $path;
+}
+
+/** @return string[] raw href values */
+function extractHrefs(string $html): array
+{
+    preg_match_all('/<a\s[^>]*href="([^"]+)"/i', $html, $m);
+    return $m[1];
+}
+
+/** @return array<int,array{0:string,1:string}> [method, raw action] */
+function extractForms(string $html): array
+{
+    preg_match_all('/<form\s[^>]*>/i', $html, $tags);
+    $forms = [];
+    foreach ($tags[0] as $tag) {
+        $method = preg_match('/method="([^"]+)"/i', $tag, $mm) ? strtoupper($mm[1]) : 'GET';
+        $action = preg_match('/action="([^"]*)"/i', $tag, $am) ? $am[1] : '';
+        $forms[] = [$method, $action];
+    }
+    return $forms;
+}
+
+$routes = routeTable($root);
+check('route table parsed from public/index.php (>= 20 routes)', count($routes) >= 20,
+    count($routes) . ' routes');
+
+// Static audit: no view may build links/actions from $baseUrl (it omits the
+// /index.php front-controller segment and breaks without URL rewriting),
+// and every literal View::url('...') target must be a route or route prefix.
+$viewFiles = array_merge(
+    glob($root . '/app/views/layouts/*.php') ?: [],
+    glob($root . '/app/views/pages/*.php') ?: []
+);
+$baseUrlLinks = [];
+$badUrlTargets = [];
+$urlTargetCount = 0;
+foreach ($viewFiles as $viewFile) {
+    $src = (string)file_get_contents($viewFile);
+    if (preg_match_all('/Security::e\(\$baseUrl\)\s*\?>\//', $src, $mm)) {
+        $baseUrlLinks[] = basename($viewFile) . ' x' . count($mm[0]);
+    }
+    preg_match_all("/View::url\\('([^']*)'/", $src, $mm);
+    foreach ($mm[1] as $literal) {
+        $urlTargetCount++;
+        // Exact/dynamic match (e.g. /course/python vs /course/{slug}), or a
+        // prefix literal that is concatenated with a slug/id (/course/ . $slug).
+        $ok = pathMatchesRoute($routes, 'GET', $literal)
+            || pathMatchesRoute($routes, 'POST', $literal);
+        if (!$ok) {
+            foreach ($routes as [, $pattern]) {
+                if (str_starts_with($pattern, rtrim($literal, '/') . '/')) {
+                    $ok = true;
+                    break;
+                }
+            }
+        }
+        if (!$ok) {
+            $badUrlTargets[] = basename($viewFile) . ': ' . $literal;
+        }
+    }
+}
+check('static audit: no $baseUrl-built links/actions in views', $baseUrlLinks === [],
+    implode(', ', $baseUrlLinks));
+check("static audit: all {$urlTargetCount} View::url() targets match a route",
+    $badUrlTargets === [], implode(', ', $badUrlTargets));
+
 // ---------- HTTP checks ----------
 $client = new SmokeClient();
+
+// Discover seed ids instead of assuming them (seed content is expanding):
+// first published lesson + first quiz that has questions, when DB is reachable.
+$lessonId = 1;
+$quizId = 1;
+if (getenv('DB_USERNAME')) {
+    try {
+        $pdo0 = new PDO(
+            sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+                getenv('DB_HOST') ?: '127.0.0.1', getenv('DB_PORT') ?: '3306',
+                getenv('DB_DATABASE') ?: 'codeverse_db'),
+            getenv('DB_USERNAME'), getenv('DB_PASSWORD') ?: '',
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+        );
+        $lessonId = (int)($pdo0->query(
+            'SELECT id FROM lessons WHERE is_published = 1 ORDER BY id LIMIT 1'
+        )->fetchColumn() ?: 1);
+        $quizId = (int)($pdo0->query(
+            'SELECT q.id FROM quizzes q INNER JOIN quiz_questions qq ON qq.quiz_id = q.id
+             GROUP BY q.id ORDER BY q.id LIMIT 1'
+        )->fetchColumn() ?: 1);
+    } catch (Throwable) {
+        // fall back to id 1; the DB section below reports reachability
+    }
+}
+
 $pages = [
     '/' => 'CodeVerse',
-    '/courses' => 'Master Python',
-    '/learn/python/python-functions-and-fstrings' => 'Functions',
+    '/courses' => 'Programming Courses',
     '/playground' => 'Playground',
-    '/quiz/1' => 'Python Fundamentals',
+    '/glossary' => 'Glossary',
+    '/about' => 'About',
+    '/verify' => 'Certificate Verification',
     '/login' => 'Log In',
     '/register' => 'Create',
     '/leaderboard' => 'Leaderboard',
 ];
 $home = null;
+$bodies = [];
 foreach ($pages as $path => $marker) {
     $r = $client->request('GET', $base . $path);
+    $bodies[$path] = $r['body'];
     if ($path === '/') {
         $home = $r;
     }
@@ -151,6 +286,152 @@ foreach ($pages as $path => $marker) {
         $r['status'] === 200 && str_contains($r['body'], $marker),
         "status {$r['status']}");
 }
+check('courses page lists at least one course (count-agnostic)',
+    substr_count($bodies['/courses'], 'course-card') >= 1);
+check('home page links to at least one course (count-agnostic)',
+    preg_match('#/course/[a-z0-9-]+#', $bodies['/']) === 1);
+check('glossary lists at least one term (count-agnostic)',
+    substr_count($bodies['/glossary'], 'gloss-card') >= 1);
+
+// Course detail -> first lesson + quiz, discovered from rendered links.
+$coursePath = null;
+foreach (extractHrefs($bodies['/courses']) as $href) {
+    $p = normalizePath($href);
+    if (preg_match('#^/course/[a-z0-9-]+$#', $p)) {
+        $coursePath = $p;
+        break;
+    }
+}
+check('a course detail link is discoverable from /courses', $coursePath !== null);
+$lessonPath = null;
+$quizPath = '/quiz/' . $quizId;
+if ($coursePath !== null) {
+    $r = $client->request('GET', $base . $coursePath);
+    $bodies[$coursePath] = $r['body'];
+    check("GET {$coursePath} -> 200", $r['status'] === 200, "status {$r['status']}");
+    foreach (extractHrefs($r['body']) as $href) {
+        $p = normalizePath($href);
+        if ($lessonPath === null && preg_match('#^/learn/[a-z0-9-]+/[a-z0-9-]+$#', $p)) {
+            $lessonPath = $p;
+        }
+        if (preg_match('#^/quiz/\d+$#', $p)) {
+            $quizPath = $p;
+        }
+    }
+}
+check('a lesson link is discoverable from the course page', $lessonPath !== null);
+if ($lessonPath !== null) {
+    $r = $client->request('GET', $base . $lessonPath);
+    $bodies[$lessonPath] = $r['body'];
+    check("GET {$lessonPath} -> 200", $r['status'] === 200, "status {$r['status']}");
+}
+$r = $client->request('GET', $base . $quizPath);
+$bodies[$quizPath] = $r['body'];
+check("GET {$quizPath} -> 200 with a quiz form",
+    $r['status'] === 200 && str_contains($r['body'], 'quiz-form'), "status {$r['status']}");
+
+$r = $client->request('GET', $base . '/no-such-page-xyz');
+check('GET unknown route -> 404 page', $r['status'] === 404
+    && str_contains($r['body'], '404'), "status {$r['status']}");
+foreach (['/dashboard', '/admin'] as $path) {
+    $r = $client->request('GET', $base . $path);
+    check("GET {$path} unauthenticated redirects to login", $r['status'] === 302,
+        "status {$r['status']}");
+}
+
+// Rendered-link crawl: every same-origin <a href> on the pages above must
+// resolve to a real route and not 404/5xx (302 to login is fine).
+$origin = preg_replace('#(/index\.php)?$#', '', $base);
+$seen = [];
+$broken = [];
+foreach ($bodies as $html) {
+    foreach (extractHrefs($html) as $href) {
+        $href = html_entity_decode($href, ENT_QUOTES, 'UTF-8');
+        if (!str_starts_with($href, '/') || str_starts_with($href, '//')) {
+            continue;
+        }
+        $path = normalizePath($href);
+        if (isset($seen[$path]) || preg_match('#\.(css|js|png|jpg|svg|ico)$#', $path)) {
+            continue;
+        }
+        $seen[$path] = true;
+        if (!pathMatchesRoute($routes, 'GET', $path)) {
+            $broken[] = $path . ' (no GET route)';
+            continue;
+        }
+        $r = $client->request('GET', $origin . $href);
+        if ($r['status'] === 404 || $r['status'] >= 500 || $r['status'] === 0) {
+            $broken[] = $path . ' -> ' . $r['status'];
+        }
+    }
+}
+check('link crawl: ' . count($seen) . ' unique rendered links, none broken',
+    $broken === [] && count($seen) >= 10, implode(', ', $broken));
+
+// Every rendered form must point at a route that exists for its method.
+$formCount = 0;
+$badForms = [];
+foreach ($bodies as $html) {
+    foreach (extractForms($html) as [$method, $action]) {
+        $formCount++;
+        $path = normalizePath($action === '' ? '/' : $action);
+        if (!pathMatchesRoute($routes, $method, $path)) {
+            $badForms[] = $method . ' ' . $path;
+        }
+    }
+}
+check("form audit: all {$formCount} rendered forms target existing routes",
+    $badForms === [] && $formCount >= 4, implode(', ', $badForms));
+
+// POST endpoints exist (auth/CSRF rejection is fine, 404 is not).
+$anon = new SmokeClient();
+foreach (['/api/progress/toggle', '/api/bookmark/toggle', '/api/notes/save'] as $endpoint) {
+    $r = $anon->request('POST', $base . $endpoint, null, ['lesson_id' => $lessonId]);
+    check("POST {$endpoint} unauthenticated -> 401 (endpoint exists)",
+        $r['status'] === 401, "status {$r['status']}");
+}
+foreach (['/dashboard/profile', '/admin/courses/create', '/admin/courses/toggle',
+          '/admin/lessons/create', '/admin/users/role'] as $endpoint) {
+    $r = $anon->request('POST', $base . $endpoint, ['_csrf' => 'x']);
+    check("POST {$endpoint} unauthenticated redirects (endpoint exists)",
+        $r['status'] === 302, "status {$r['status']}");
+}
+
+// Static assets referenced by the layout resolve, and RTL CSS ships.
+if (preg_match('/<link rel="stylesheet" href="([^"]+)"/', $home['body'], $am)) {
+    $r = $client->request('GET', $origin . html_entity_decode($am[1], ENT_QUOTES, 'UTF-8'));
+    check('theme.css -> 200 and contains [dir="rtl"] rules',
+        $r['status'] === 200 && str_contains($r['body'], '[dir="rtl"]'),
+        "status {$r['status']}");
+} else {
+    check('theme.css link present in layout', false);
+}
+
+// Arabic RTL toggle: ?lang=ar switches dir/lang + chrome, persists via
+// cookie/session on later requests, ?lang=en switches back, junk is ignored.
+$rtl = new SmokeClient();
+$r = $rtl->request('GET', $base . '/?lang=ar');
+$setCookie = implode(' ', $r['headers']['set-cookie'] ?? []);
+check('GET /?lang=ar -> lang=ar dir=rtl with Arabic nav',
+    $r['status'] === 200 && str_contains($r['body'], 'lang="ar"')
+    && str_contains($r['body'], 'dir="rtl"') && str_contains($r['body'], 'الرئيسية'),
+    "status {$r['status']}");
+check('?lang=ar persists choice in cv_lang cookie', str_contains($setCookie, 'cv_lang=ar'));
+$r = $rtl->request('GET', $base . '/courses');
+check('Arabic RTL persists on next page without ?lang',
+    str_contains($r['body'], 'dir="rtl"') && str_contains($r['body'], 'دورات ومسارات البرمجة'));
+$r = $rtl->request('GET', $base . '/login');
+check('Arabic login chrome renders', str_contains($r['body'], 'تسجيل الدخول'));
+$r = $rtl->request('GET', $base . '/?lang=en');
+check('GET /?lang=en -> lang=en dir=ltr with English nav',
+    str_contains($r['body'], 'lang="en"') && str_contains($r['body'], 'dir="ltr"')
+    && str_contains($r['body'], '>Home<'));
+$r = $rtl->request('GET', $base . '/courses');
+check('English choice persists on next page', str_contains($r['body'], 'dir="ltr"'));
+$fresh = new SmokeClient();
+$r = $fresh->request('GET', $base . '/?lang=xx');
+check('invalid ?lang is ignored (English default)',
+    str_contains($r['body'], 'lang="en"') && str_contains($r['body'], 'dir="ltr"'));
 $csp = implode(' ', $home['headers']['content-security-policy'] ?? []);
 check('CSP has object-src none, base-uri self, frame-ancestors',
     str_contains($csp, "object-src 'none'") && str_contains($csp, "base-uri 'self'")
@@ -190,14 +471,14 @@ check('dashboard shows level, daily goal and streak',
     && str_contains($r['body'], 'Daily goal') && str_contains($r['body'], 'Current streak'));
 $csrf = csrfFrom($r['body']);
 
-// Complete lesson 1 with a spoofed course_id: server must derive it.
+// Complete the discovered lesson with a spoofed course_id: server must derive it.
 $r = $client->request('POST', $base . '/api/progress/toggle', null,
-    ['_csrf' => $csrf, 'lesson_id' => 1, 'course_id' => 999999]);
+    ['_csrf' => $csrf, 'lesson_id' => $lessonId, 'course_id' => 999999]);
 $data = json_decode($r['body'], true);
 check('lesson complete grants +25 XP once (spoofed course_id ignored)',
     ($data['ok'] ?? false) === true && ($data['xp_awarded'] ?? null) === 25, $r['body']);
-$client->request('POST', $base . '/api/progress/toggle', null, ['_csrf' => $csrf, 'lesson_id' => 1]);
-$r = $client->request('POST', $base . '/api/progress/toggle', null, ['_csrf' => $csrf, 'lesson_id' => 1]);
+$client->request('POST', $base . '/api/progress/toggle', null, ['_csrf' => $csrf, 'lesson_id' => $lessonId]);
+$r = $client->request('POST', $base . '/api/progress/toggle', null, ['_csrf' => $csrf, 'lesson_id' => $lessonId]);
 $data = json_decode($r['body'], true);
 check('un-complete + re-complete grants no extra XP',
     ($data['ok'] ?? false) === true && ($data['xp_awarded'] ?? null) === 0, $r['body']);
@@ -223,18 +504,18 @@ if ($dbUser) {
         $rows = $pdo->query(
             'SELECT q.id AS qid, o.id AS oid FROM quiz_questions q
              INNER JOIN quiz_options o ON o.question_id = q.id AND o.is_correct = 1
-             WHERE q.quiz_id = 1'
+             WHERE q.quiz_id = ' . $quizId
         )->fetchAll(PDO::FETCH_ASSOC);
         foreach ($rows as $row) {
             $answers[$row['qid']] = $row['oid'];
         }
-        $r = $client->request('GET', $base . '/quiz/1');
+        $r = $client->request('GET', $base . '/quiz/' . $quizId);
         $form = ['_csrf' => csrfFrom($r['body']), 'answers' => $answers];
-        $r = $client->request('POST', $base . '/quiz/1', $form);
+        $r = $client->request('POST', $base . '/quiz/' . $quizId, $form);
         check('quiz first pass grants +50 XP', str_contains($r['body'], '+50 XP earned'));
-        $r = $client->request('GET', $base . '/quiz/1');
+        $r = $client->request('GET', $base . '/quiz/' . $quizId);
         $form['_csrf'] = csrfFrom($r['body']);
-        $r = $client->request('POST', $base . '/quiz/1', $form);
+        $r = $client->request('POST', $base . '/quiz/' . $quizId, $form);
         check('quiz re-pass grants no extra XP', str_contains($r['body'], 'already earned'));
         // Streak transitions on the smoke user.
         $uid = (int)$pdo->query('SELECT id FROM users WHERE email = ' . $pdo->quote($email))->fetchColumn();
