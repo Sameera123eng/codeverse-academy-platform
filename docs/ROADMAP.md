@@ -11,15 +11,16 @@ Goal: a W3Schools-class learning experience — broad tutorials, Try-it editor, 
 - ✅ Fix audit issues: XP farming, first-admin gate, DB login rate limiting, GET logout, progress integrity, search API field names, config precedence, sandbox messaging, CSP, HTML sanitization (see `docs/SECURITY_FIXES.md`)
 
 ## Phase 2 — Content breadth (the W3Schools gap)
-- ⏳ Full tracks per `docs/LEARNING_PATHS.md`: HTML, CSS, JavaScript, PHP, SQL first; then Python, Java, C#, Rust depth
-- ⏳ Each lesson: explanation, Try-it example, exercise with auto-check, quiz questions
-- ⏳ Reference pages (tags, properties, functions) + expanded glossary
-- ⏳ Arabic UI/content option (RTL) — differentiator for Arabic learners
+- 🔄 Tracks expanded in Phase 4 to 12 courses / 66 lessons / 12 quizzes (48 questions) / 48 glossary terms / 4 paths — real breadth progress, but **not** W3Schools parity: large tutorial sites have hundreds of lessons per language
+- ⏳ Deeper tracks per `docs/LEARNING_PATHS.md` (more lessons per course, especially HTML/CSS/JS/PHP/SQL)
+- ⏳ Each lesson: explanation, Try-it example, exercise with auto-check, quiz questions (explanation + Try-it + challenge prompt exist; auto-checked exercises do not)
+- ⏳ Reference pages (tags, properties, functions); ✅ glossary expanded to 48 DB-backed terms
+- 🔄 Arabic UI chrome + RTL toggle done (Phase 4); Arabic lesson content still ⏳
 
 ## Phase 3 — Editor & execution
 - ⏳ Code editor upgrade (syntax highlighting, line numbers, tabs) for the playground
-- ⏳ Real Python/SQL execution in browser (e.g. Pyodide / sql.js) before any server-side runner
-- ⏳ Server-side multi-language runner only with strict sandboxing (containers, no network, CPU/time/memory limits) — never `eval`/`exec` user code on the web server
+- ✅ Real Python (Pyodide/WASM worker) and SQL (sql.js/SQLite worker) execution in the browser, verified headless
+- 🔄 Java/C#/Rust/PHP via server proxy (`POST /api/execute`, CSRF + allowlist + size/timeout/rate limits) to Judge0 CE by default; Piston opt-in via env (public Piston is whitelist-only). Judge0 language IDs verified via `/languages`; an end-to-end execute request is **not yet verified** (pending approval) — learner code is never `eval`/`exec`'d on the web server
 
 ## Phase 4 — Learning system
 - ⏳ Exercises with instant checking, hints, solutions
@@ -28,9 +29,16 @@ Goal: a W3Schools-class learning experience — broad tutorials, Try-it editor, 
 - ⏳ Certificates: PDF download, richer verification page
 - ⏳ Instructor role permissions (currently admin-only authoring)
 
+## Phase 4 — Content, execution, RTL, audit (delivered locally, not yet uploaded)
+- ✅ 12 courses / 66 lessons / 12 quizzes (48 questions) / 48 glossary terms / 4 learning paths; migration `002_content_expansion.sql` idempotent for existing installs
+- ✅ Legacy `/course/html-css` (and `/courses/html-css`) 301-redirects to `/course/html`
+- ✅ Link/form/button audit: 59 hrefs / 12 forms / 26 buttons checked, broken `baseUrl` links and nav search fixed, live-search dropdown fixed and XSS-escaped
+- ✅ Arabic/English RTL UI toggle; screenshots refreshed (1440px, demo data)
+- ⏳ Verify Judge0/Piston execute end-to-end for Java/C#/Rust/PHP (approval pending); run CI on GitHub; Apache + real-phone checks
+
 ## Phase 5 — Platform quality
-- ✅ Smoke tests (`tests/smoke.php`, 33 checks)
-- ⏳ CI
+- ✅ Smoke tests (`tests/smoke.php`, 66 checks, passing locally on MariaDB 10.11 + PHP 8.3)
+- 🔄 CI workflow added (`.github/workflows/ci.yml`, PHP 8.2/8.3 + MariaDB) — not yet run on GitHub
 - ⏳ Accessibility pass (keyboard, contrast, labels), SEO/meta, sitemap
 - ⏳ Performance: caching, asset minification, image optimization
 - ⏳ Deployment guide (shared hosting + VPS), backups, error monitoring
