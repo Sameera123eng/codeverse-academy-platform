@@ -7,7 +7,7 @@
 
 An interactive programming-learning platform by **Sameera Khaled Altashi**: structured courses, in-browser code practice, quizzes, XP, bookmarks, notes, achievements, and verifiable certificates — built with PHP 8.2+ (PDO), MySQL/MariaDB, and vanilla ES6+ JavaScript. No Node.js build step; runs on standard LAMP/XAMPP/Laragon hosting.
 
-> **Honest status:** HTML/CSS/JavaScript run live in a sandboxed browser iframe. Python, Java, C#, SQL, and Rust lessons currently show *simulated* educational output in the browser — real execution for those languages is on the [roadmap](docs/ROADMAP.md), not claimed as done.
+> **Honest status:** HTML/CSS/JavaScript run live in a sandboxed browser iframe. Python runs for real in the browser via Pyodide (WebAssembly) and SQL via sql.js (SQLite/WebAssembly), both verified headless. Java, C#, Rust, and PHP are wired through a server-side proxy (`POST /api/execute`) to Judge0 CE by default (Piston opt-in) — the Judge0 language IDs were verified against its `/languages` endpoint, but an end-to-end execute request for those four languages is **not yet verified** (pending approval to send one), so they are not claimed as proven. Content is 12 courses / 66 lessons — a solid foundation, **not** breadth parity with W3Schools. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Table of Contents
 - [Features](#features)
@@ -27,28 +27,30 @@ An interactive programming-learning platform by **Sameera Khaled Altashi**: stru
 
 | Area | What exists today |
 |---|---|
-| 📚 Course catalog | 7 seeded courses (Python, JavaScript, Java, C#, SQL, Rust, HTML/CSS), category + difficulty filters, keyword search, global lesson search |
-| 🧭 Learning paths | 3 seeded paths: Full-Stack Web Foundations, Backend & Database Architect, Modern Systems & Safety |
-| 💻 Lesson workbench | 14 seeded interactive lessons (2 per course) with explanation, starter code, expected output, challenge prompt, prev/next navigation |
-| ▶️ Code sandbox | Live HTML/CSS/JS in `sandbox="allow-scripts"` iframe with console capture; HTML/CSS/JS playground with presets; simulated output for other languages |
-| 📝 Quizzes | 4 seeded quizzes, instant grading, explanations, pass threshold, attempt history |
+| 📚 Course catalog | 12 seeded courses (HTML, CSS, JavaScript, PHP, SQL, Python, Java, C#, Rust, Git, Data Structures, Algorithms), 6 categories, category + difficulty filters, keyword search, global lesson search |
+| 🧭 Learning paths | 4 seeded paths: Full-Stack Web Foundations, Backend & Database Architect, Modern Systems & Developer Tools, Computer Science Foundations |
+| 💻 Lesson workbench | 66 seeded interactive lessons with explanation, starter code, expected output, challenge prompt, prev/next navigation |
+| ▶️ Code execution | HTML/CSS/JS live in `sandbox="allow-scripts"` iframe; Python real in-browser (Pyodide/WASM worker, verified headless); SQL real in-browser (sql.js/SQLite, verified); Java/C#/Rust/PHP via server proxy to Judge0 CE by default, Piston opt-in (execute request not yet end-to-end verified — see Honest status) |
+| 📝 Quizzes & glossary | 12 seeded quizzes (48 questions), instant grading, explanations, pass threshold, attempt history; 48-term programming glossary (`glossary_terms` table) with FAQ |
 | 🏆 Progress & gamification | Lesson completion, XP granted exactly once per lesson/quiz, levels with progress bar, daily XP goal, streaks, badges, privacy-safe leaderboard, bookmarks, notes, certificates with public verification code |
 | 🛡️ Admin (RBAC) | Create courses/lessons, publish/unpublish, manage user roles (`student` / `instructor` / `admin`) |
-| 🔐 Security | PDO prepared statements, CSRF on all mutations (POST-only logout), `password_hash(PASSWORD_DEFAULT)`, allowlist HTML sanitizer, DB-backed login rate limiting, env-gated first admin, HttpOnly/SameSite cookies, CSP + security headers — verified by `tests/smoke.php` (33 checks) |
+| 🔐 Security | PDO prepared statements, CSRF on all mutations (POST-only logout), `password_hash(PASSWORD_DEFAULT)`, allowlist HTML sanitizer, DB-backed login rate limiting, env-gated first admin, HttpOnly/SameSite cookies, CSP + security headers — verified by `tests/smoke.php` (66 checks) |
+| 🌐 Arabic RTL | English/Arabic UI-chrome toggle (`?lang=ar|en`, persisted in session + cookie) with `dir="rtl"` layout; lesson content itself is still English |
+| ✅ CI | GitHub Actions workflow (`.github/workflows/ci.yml`): PHP 8.2 + 8.3 lint, MariaDB schema+seed import, smoke tests — added in Phase 4, not yet run on GitHub |
 
 ## Screenshots
 
-Captured locally (1440px, MariaDB + PHP 8.3) with demo data.
+Captured locally (1440px wide, MariaDB 10.11 + PHP 8.3, fresh schema + seed) with demo data — the demo accounts and XP shown exist only in that local capture database, not in `seed.sql`.
 
 | Home | Courses |
 |---|---|
 | ![Home page](docs/screenshots/home.png) | ![Course catalog](docs/screenshots/courses.png) |
-| *Home — hero, learning paths and course catalog* | *Courses — filterable catalog of 7 seeded courses* |
+| *Home — hero, learning paths and course catalog* | *Courses — filterable catalog of 12 seeded courses* |
 
 | Lesson | Playground |
 |---|---|
 | ![Interactive lesson](docs/screenshots/lesson.png) | ![Code playground](docs/screenshots/playground.png) |
-| *Lesson — explanation, starter code and sandboxed live preview* | *Playground — HTML/CSS/JS editors with sandboxed preview* |
+| *Lesson — explanation, starter code and sandboxed live preview* | *Playground — HTML/CSS/JS editors with sandboxed preview, plus the Language Lab (Python/SQL in-browser; Java/C#/Rust/PHP via server proxy)* |
 
 | Quiz | Dashboard |
 |---|---|
@@ -79,7 +81,7 @@ Existing installs: apply `database/migrations/001_gamification.sql` once. Fresh 
 
 ## Courses & Learning Paths
 
-Seed content (`database/seed.sql`): 4 categories, 3 learning paths, 7 courses, 14 lessons, 4 quizzes (11 questions), 5 achievements. Content breadth is the main gap versus large tutorial sites — see [docs/LEARNING_PATHS.md](docs/LEARNING_PATHS.md) for the planned HTML/CSS/JS/PHP/SQL track outlines and [docs/ROADMAP.md](docs/ROADMAP.md) for sequencing.
+Seed content (`database/seed.sql`, verified by fresh import): 6 categories, 4 learning paths, 12 courses, 66 lessons, 12 quizzes (48 questions), 48 glossary terms, 5 achievements. Existing installs upgrade with `database/migrations/002_content_expansion.sql` (idempotent; re-running it does not duplicate rows). The old combined `html-css` course slug is now `html` (CSS is its own course); `/course/html-css` and `/courses/html-css` 301-redirect to `/course/html`. Content breadth is still the main gap versus large tutorial sites — 66 lessons is not W3Schools-scale coverage. See [docs/LEARNING_PATHS.md](docs/LEARNING_PATHS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -93,7 +95,9 @@ flowchart LR
     Repo --> DB[(MySQL / MariaDB<br/>PDO prepared statements)]
     Auth --> DB
     Controllers --> Views[Views + layout]
-    Views --> Sandbox[Sandboxed iframe<br/>HTML/CSS/JS live]
+    Views --> Sandbox[Sandboxed iframe HTML/CSS/JS<br/>Pyodide Python · sql.js SQL]
+    Browser -->|POST /api/execute| Exec[ExecuteController +<br/>CodeExecutionService]
+    Exec --> Judge[Judge0 CE default<br/>Piston opt-in]
 ```
 
 ## Tech Stack
@@ -108,8 +112,8 @@ flowchart LR
 ## Quick Start
 
 1. Clone the repository into your web root.
-2. Create a MySQL/MariaDB database and import `database/schema.sql`, then `database/seed.sql`. (The schema creates/uses `codeverse_db` by default; it already includes the gamification/login-rate-limit tables. Upgrading an older database instead? Apply `database/migrations/001_gamification.sql` once.)
-3. Copy `.env.example` to `.env` and set your database credentials. Never commit `.env`.
+2. Create a MySQL/MariaDB database and import `database/schema.sql`, then `database/seed.sql`. (The schema creates/uses `codeverse_db` by default; it already includes the gamification/login-rate-limit tables, and the seed includes the Phase 4 content + glossary. Upgrading an older database instead? Apply `database/migrations/001_gamification.sql`, then `database/migrations/002_content_expansion.sql`.)
+3. Copy `.env.example` to `.env` and set your database credentials. Never commit `.env`. Code execution needs no setup for the default Judge0 CE provider (`EXECUTION_PROVIDER=judge0`, `JUDGE0_API_URL=https://ce.judge0.com`, token empty); set `EXECUTION_PROVIDER=piston` only with a self-hosted Piston or a legitimately granted whitelist token — the public Piston API is whitelist-only (non-commercial educational projects) and returns 401 unauthenticated. Python/SQL execution loads Pyodide/sql.js from the jsDelivr CDN in the learner's browser.
 4. Point the document root at `public/` (or open the project through your local server with the included `.htaccess`).
 5. Create your admin account: set `ALLOW_FIRST_ADMIN=1` in `.env` (or the environment), register the first account — it becomes `admin` — then set `ALLOW_FIRST_ADMIN=0` again. With the default (`0`), the first registered user is a normal student, so nobody can claim a fresh deploy by registering first.
 
@@ -120,15 +124,16 @@ flowchart LR
 ```
 app/
   config/       configuration loader (environment wins over .env)
-  controllers/  Home, Auth, Dashboard (+ leaderboard), Admin
+  controllers/  Home, Auth, Dashboard (+ leaderboard), Admin, Execute
   core/         Database, Router, Security, View
   models/       CourseRepository
-  services/     AuthService, GamificationService
+  services/     AuthService, GamificationService, CodeExecutionService
   views/        layouts + pages
 database/       schema.sql, seed.sql, migrations/
 docs/           architecture, database schema, security, roadmap, screenshots/
 public/         front controller + assets (css/js)
-tests/          smoke.php (33 checks)
+tests/          smoke.php (66 checks)
+.github/        CI workflow (PHP 8.2/8.3 + MariaDB smoke tests)
 ```
 
 ## Security
@@ -137,7 +142,7 @@ See [docs/security_review.md](docs/security_review.md), the phase-1 audit in [do
 
 ## Roadmap
 
-Toward a W3Schools-class experience, in order: content breadth (full HTML/CSS/JS/PHP/SQL tracks), Try-it editor upgrades, exercises with auto-checking, references/glossary expansion, real multi-language execution via a sandboxed runner, certificates polish. Full plan: [docs/ROADMAP.md](docs/ROADMAP.md).
+Phase 4 delivered: content expansion (12 courses / 66 lessons / 12 quizzes / 48 glossary terms / 4 paths), real in-browser Python + SQL, Judge0/Piston execution proxy for Java/C#/Rust/PHP (execute end-to-end still unverified), Arabic RTL UI toggle, a full link/form audit, and CI. Still ahead: much deeper content breadth (no W3Schools parity yet), exercises with auto-checking, reference pages, Arabic lesson content, certificates polish. Full plan: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Contributing
 
