@@ -9,7 +9,7 @@ final class HomeController
         $paths = CourseRepository::getLearningPaths();
         $categories = CourseRepository::getCategories();
         View::render('pages/home', [
-            'title'      => 'CodeVerse Academy — Sameera Khaled Altashi Interactive Programming Platform',
+            'title'      => 'CodeVerse Academy — Sameera Khaled ALTASHI Interactive Programming Platform',
             'courses'    => $courses,
             'paths'      => $paths,
             'categories' => $categories,
@@ -143,7 +143,7 @@ final class HomeController
     public static function about(): void
     {
         View::render('pages/about', [
-            'title' => 'About CodeVerse Academy — Sameera Khaled Altashi',
+            'title' => 'About CodeVerse Academy — Sameera Khaled ALTASHI',
         ]);
     }
 
