@@ -9,7 +9,12 @@ declare(strict_types=1);
  * Provider selection (server environment / .env only — never commit
  * a token; see the integrator lines in the phase-4 report):
  *
- *   EXECUTION_PROVIDER=judge0   (default)
+ *   EXECUTION_PROVIDER=codapi   (default)
+ *   CODAPI_API_URL=https://api.codapi.org/v1
+ *   CODAPI_API_TOKEN=           (optional; sent as Bearer token
+ *                                for a paid/self-hosted Codapi)
+ *
+ *   EXECUTION_PROVIDER=judge0
  *   JUDGE0_API_URL=https://ce.judge0.com
  *   JUDGE0_API_TOKEN=           (optional; sent as X-Auth-Token,
  *                                for self-hosted Judge0 instances)
@@ -19,7 +24,15 @@ declare(strict_types=1);
  *   PISTON_API_TOKEN=           (optional; sent as the bare
  *                                Authorization header value)
  *
- * Why Judge0 CE is the default: the public Piston API at emkc.org
+ * Why Codapi is the default: on 2026-12-21 the public Judge0 CE
+ * instance answered /languages but its submission endpoint returned
+ * Cloudflare 502/timeouts, while Codapi executed Java, C# (dotnet
+ * sandbox), Rust, and PHP end-to-end with the expected output.
+ * Codapi cloud is free up to 1,000 runs/month without sign-up.
+ * Its public API has no stdin field, so non-empty stdin is rejected
+ * explicitly under this provider instead of being silently ignored.
+ *
+ * Why Judge0 CE was the previous default: the public Piston API at emkc.org
  * became whitelist-only on 2026-02-15, with authorization granted
  * only to non-commercial educational projects (not individual /
  * portfolio use), so unauthenticated Piston calls return HTTP 401.
@@ -67,19 +80,19 @@ final class CodeExecutionService
      */
     private const RUNTIMES = [
         'java' => [
-            'judge0_id' => 91, 'judge0_name' => 'Java (JDK 17.0.6)',
+            'codapi_sandbox' => 'java', 'judge0_id' => 91, 'judge0_name' => 'Java (JDK 17.0.6)',
             'piston_language' => 'java', 'piston_version' => '15.0.2', 'piston_file' => 'Main.java',
         ],
         'csharp' => [
-            'judge0_id' => 51, 'judge0_name' => 'C# (Mono 6.6.0.161)',
+            'codapi_sandbox' => 'dotnet', 'judge0_id' => 51, 'judge0_name' => 'C# (Mono 6.6.0.161)',
             'piston_language' => 'csharp.net', 'piston_version' => '5.0.201', 'piston_file' => 'Program.cs',
         ],
         'rust' => [
-            'judge0_id' => 108, 'judge0_name' => 'Rust (1.85.0)',
+            'codapi_sandbox' => 'rust', 'judge0_id' => 108, 'judge0_name' => 'Rust (1.85.0)',
             'piston_language' => 'rust', 'piston_version' => '1.68.2', 'piston_file' => 'main.rs',
         ],
         'php' => [
-            'judge0_id' => 98, 'judge0_name' => 'PHP (8.3.11)',
+            'codapi_sandbox' => 'php', 'judge0_id' => 98, 'judge0_name' => 'PHP (8.3.11)',
             'piston_language' => 'php', 'piston_version' => '8.2.3', 'piston_file' => 'main.php',
         ],
     ];
@@ -107,8 +120,8 @@ final class CodeExecutionService
 
     public static function provider(): string
     {
-        $provider = strtolower(self::env('EXECUTION_PROVIDER', 'judge0'));
-        return $provider === 'piston' ? 'piston' : 'judge0';
+        $provider = strtolower(self::env('EXECUTION_PROVIDER', 'codapi'));
+        return in_array($provider, ['codapi', 'judge0', 'piston'], true) ? $provider : 'codapi';
     }
 
     /**
@@ -171,13 +184,75 @@ final class CodeExecutionService
             ]);
         }
 
-        return self::provider() === 'piston'
-            ? self::executeViaPiston($base, $language, $code, $stdin)
-            : self::executeViaJudge0($base, $language, $code, $stdin);
+        return match (self::provider()) {
+            'piston' => self::executeViaPiston($base, $language, $code, $stdin),
+            'judge0' => self::executeViaJudge0($base, $language, $code, $stdin),
+            default => self::executeViaCodapi($base, $language, $code, $stdin),
+        };
+    }
+
+
+    /* ------------------------------------------------------------------ */
+    /* Codapi (default)                                                    */
+    /* ------------------------------------------------------------------ */
+
+    private static function executeViaCodapi(array $base, string $language, string $code, string $stdin): array
+    {
+        if (trim($stdin) !== '') {
+            return array_merge($base, [
+                'status' => 422,
+                'error' => 'The default Codapi execution provider does not support standard input. '
+                    . 'Clear the stdin box, or configure EXECUTION_PROVIDER=judge0/piston on the server.',
+            ]);
+        }
+        $runtime = self::RUNTIMES[$language];
+        $apiUrl = rtrim(self::env('CODAPI_API_URL', 'https://api.codapi.org/v1'), '/');
+        $headers = [];
+        $token = self::env('CODAPI_API_TOKEN');
+        if ($token !== '') {
+            $headers[] = 'Authorization: Bearer ' . $token;
+        }
+        $payload = [
+            'sandbox' => $runtime['codapi_sandbox'],
+            'command' => 'run',
+            'files' => ['' => $code],
+        ];
+        [$httpStatus, $body, $transportError] = self::httpJson(
+            'POST',
+            $apiUrl . '/exec',
+            $payload,
+            $headers
+        );
+        if ($transportError !== null || $body === null) {
+            return self::providerError($base, 'Codapi', $transportError);
+        }
+        $decoded = json_decode($body, true);
+        if (!is_array($decoded)) {
+            return self::providerError($base, 'Codapi', 'unreadable response (HTTP ' . $httpStatus . ')');
+        }
+        if ($httpStatus < 200 || $httpStatus >= 300) {
+            $detail = isset($decoded['stderr']) && is_string($decoded['stderr']) && $decoded['stderr'] !== ''
+                ? $decoded['stderr']
+                : self::errorMessage($decoded, $httpStatus);
+            return self::providerError($base, 'Codapi', $detail);
+        }
+        $ok = ($decoded['ok'] ?? false) === true;
+        return array_merge($base, [
+            'ok' => true,
+            'status' => 200,
+            'version' => 'Codapi ' . $runtime['codapi_sandbox'] . ' sandbox',
+            'status_description' => $ok ? 'Accepted' : 'Execution error',
+            'run' => [
+                'stdout' => isset($decoded['stdout']) && is_string($decoded['stdout']) ? $decoded['stdout'] : '',
+                'stderr' => isset($decoded['stderr']) && is_string($decoded['stderr']) ? $decoded['stderr'] : '',
+                'code' => $ok ? 0 : 1,
+                'signal' => null,
+            ],
+        ]);
     }
 
     /* ------------------------------------------------------------------ */
-    /* Judge0 CE (default)                                                 */
+    /* Judge0 CE (opt-in)                                                 */
     /* ------------------------------------------------------------------ */
 
     private static function executeViaJudge0(array $base, string $language, string $code, string $stdin): array
