@@ -5,7 +5,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES6%2B-F7DF1E?logo=javascript&logoColor=black)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-An interactive programming-learning platform by **Sameera Khaled Altashi**: structured courses, in-browser code practice, quizzes, XP, bookmarks, notes, achievements, and verifiable certificates — built with PHP 8.2+ (PDO), MySQL/MariaDB, and vanilla ES6+ JavaScript. No Node.js build step; runs on standard LAMP/XAMPP/Laragon hosting.
+An interactive programming-learning platform by **Sameera Khaled ALTASHI**: structured courses, in-browser code practice, quizzes, XP, bookmarks, notes, achievements, and verifiable certificates — built with PHP 8.2+ (PDO), MySQL/MariaDB, and vanilla ES6+ JavaScript. No Node.js build step; runs on standard LAMP/XAMPP/Laragon hosting.
 
 > **Honest status:** HTML/CSS/JavaScript run live in a sandboxed browser iframe. Python runs for real in the browser via Pyodide (WebAssembly) and SQL via sql.js (SQLite/WebAssembly), both verified headless. Java, C#, Rust, and PHP are wired through a server-side proxy (`POST /api/execute`) to Judge0 CE by default (Piston opt-in) — the Judge0 language IDs were verified against its `/languages` endpoint, but an end-to-end execute request for those four languages is **not yet verified** (pending approval to send one), so they are not claimed as proven. Content is 12 courses / 66 lessons — a solid foundation, **not** breadth parity with W3Schools. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -150,4 +150,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Sameera Khaled Altashi
+[MIT](LICENSE) © 2026 Sameera Khaled ALTASHI
