@@ -89,9 +89,10 @@ button {
                     Python runs in your browser via Pyodide (WebAssembly) and SQL via sql.js
                     (SQLite/WebAssembly) against a seeded demo database
                     (<code>students</code>, <code>courses</code>, <code>enrollments</code>).
-                    Java, C#, Rust, and PHP are compiled and run by Judge0 CE
-                    (ce.judge0.com) through this site's server proxy — your code is sent there
-                    to execute, with size, timeout, and rate limits. First Python/SQL run
+                    Java, C#, Rust, and PHP are compiled and run by Codapi
+                    (api.codapi.org) through this site's server proxy — your code is sent there
+                    to execute, with size, timeout, and rate limits. Codapi does not
+                    support standard input for these four languages, so leave stdin empty. First Python/SQL run
                     downloads the runtime from the jsDelivr CDN and can take a few seconds.
                 </p>
             </div>
@@ -99,10 +100,10 @@ button {
                 <select id="labLanguage" aria-label="Choose a language to run">
                     <option value="python" selected>Python — Pyodide in browser</option>
                     <option value="sql">SQL — sql.js demo database</option>
-                    <option value="java">Java — Judge0 CE</option>
-                    <option value="csharp">C# — Judge0 CE</option>
-                    <option value="rust">Rust — Judge0 CE</option>
-                    <option value="php">PHP — Judge0 CE</option>
+                    <option value="java">Java — Codapi</option>
+                    <option value="csharp">C# — Codapi</option>
+                    <option value="rust">Rust — Codapi</option>
+                    <option value="php">PHP — Codapi</option>
                 </select>
                 <button type="button" id="labRunBtn" class="btn btn-primary">▶ Run Code</button>
                 <button type="button" id="labResetBtn" class="btn btn-ghost">Reset Sample</button>
