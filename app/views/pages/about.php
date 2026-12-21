@@ -8,9 +8,9 @@ $cvAr = $cvLang === 'ar';
 <section class="section">
     <div class="container narrow-container">
         <span class="pill-badge"><?= $cvAr ? 'قصتنا' : 'Our Story' ?></span>
-        <h1><?= $cvAr ? 'حول أكاديمية CodeVerse لسميرة خالد الطشي' : 'About Sameera Khaled Altashi\'s CodeVerse Academy' ?></h1>
+        <h1><?= $cvAr ? 'حول أكاديمية CodeVerse لسميرة خالد الطشي' : 'About Sameera Khaled ALTASHI\'s CodeVerse Academy' ?></h1>
         <p class="lead">
-            <?= $cvAr ? 'بدأت هذه المنصة كمشروع تعاوني لتعليم البرمجة من إنشاء' : 'This platform began as a collaborative programming education project by' ?> <strong><bdi>Sameera Khaled Altashi</bdi></strong> <?= $cvAr ? 'لتعريف المتعلمين بـ Python وJavaScript وJava وC# وSQL وRust.' : 'introducing learners to Python, JavaScript, Java, C#, SQL, and Rust.' ?>
+            <?= $cvAr ? 'بدأت هذه المنصة كمشروع تعاوني لتعليم البرمجة من إنشاء' : 'This platform began as a collaborative programming education project by' ?> <strong><bdi>Sameera Khaled ALTASHI</bdi></strong> <?= $cvAr ? 'لتعريف المتعلمين بـ Python وJavaScript وJava وC# وSQL وRust.' : 'introducing learners to Python, JavaScript, Java, C#, SQL, and Rust.' ?>
         </p>
         <div class="panel-card mt-2">
             <h2><?= $cvAr ? 'من صفحات ثابتة إلى منتج تعليمي تفاعلي' : 'From Static Pages to an Interactive Learning Product' ?></h2>

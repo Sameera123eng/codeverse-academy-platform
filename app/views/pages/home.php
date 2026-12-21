@@ -21,7 +21,7 @@ $cvAr = $cvLang === 'ar';
 
     <div class="container hero-grid">
         <div class="hero-copy">
-            <span class="pill-badge"><bdi>Sameera Khaled Altashi</bdi> — <?= $cvAr ? 'منصة تعليم تفاعلية' : 'Interactive EdTech Platform' ?></span>
+            <span class="pill-badge"><bdi>Sameera Khaled ALTASHI</bdi> — <?= $cvAr ? 'منصة تعليم تفاعلية' : 'Interactive EdTech Platform' ?></span>
             <h1><?= $cvAr ? 'افتح عالم البرمجة: أتقن البرمجة الحديثة' : 'Unlock the Universe of Code: Master Modern Programming' ?></h1>
             <p class="lead">
                 <?= $cvAr ? 'البرمجة للجميع — تعلّم Python وJavaScript وJava وC# وSQL وRust وتطوير الويب عبر دروس منظمة ومحرر كود مباشر معزول واختبارات ذكية وتتبع حقيقي للتقدم.' : 'Coding for everyone — learn Python, JavaScript, Java, C#, SQL, Rust, and Web Development through structured lessons, a sandboxed live code editor, smart quizzes, and real progress tracking.' ?>
@@ -40,12 +40,12 @@ $cvAr = $cvLang === 'ar';
         <div class="hero-visual">
             <div class="code-preview-card tilt-3d">
                 <div class="window-dots"><span></span><span></span><span></span><small>sameera_khaled_altashi.js</small></div>
-                <pre><code>// CodeVerse Academy — Sameera Khaled Altashi
+                <pre><code>// CodeVerse Academy — Sameera Khaled ALTASHI
 function launchUniverse(creator) {
   const stack = ["Python", "JavaScript", "Java", "C#", "SQL", "Rust"];
   return `${creator} powers ${stack.length} interactive tracks!`;
 }
-console.log(launchUniverse("Sameera Khaled Altashi"));</code></pre>
+console.log(launchUniverse("Sameera Khaled ALTASHI"));</code></pre>
             </div>
         </div>
     </div>
@@ -56,7 +56,7 @@ console.log(launchUniverse("Sameera Khaled Altashi"));</code></pre>
         <div class="section-head">
             <div>
                 <h2><?= $cvAr ? 'استكشف لغات البرمجة' : 'Explore Programming Languages' ?></h2>
-                <p class="muted"><?= $cvAr ? 'كل لغة من منهج سميرة خالد الطشي، مطوّرة برسوم مخصصة ومختبرات تفاعلية واختبارات.' : 'Every language from the Sameera Khaled Altashi curriculum, upgraded with custom visual artwork, interactive sandboxes, and quizzes.' ?></p>
+                <p class="muted"><?= $cvAr ? 'كل لغة من منهج سميرة خالد الطشي، مطوّرة برسوم مخصصة ومختبرات تفاعلية واختبارات.' : 'Every language from the Sameera Khaled ALTASHI curriculum, upgraded with custom visual artwork, interactive sandboxes, and quizzes.' ?></p>
             </div>
             <a href="<?= Security::e(View::url('/courses')) ?>" class="btn btn-ghost"><?= $cvAr ? 'عرض كل الدورات' : 'View All Courses' ?> <span class="dir-arrow" aria-hidden="true">→</span></a>
         </div>
