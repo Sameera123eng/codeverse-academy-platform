@@ -44,7 +44,7 @@ $cvT = [
         'paths_link' => 'Structured Learning Paths',
         'glossary_link' => 'Programming Glossary',
         'verify_link' => 'Verify Certificate', 'platform' => 'Platform',
-        'about_link' => 'About Sameera Khaled Altashi',
+        'about_link' => 'About Sameera Khaled ALTASHI',
         'dashboard_link' => 'Student Dashboard',
         'create_account' => 'Create Free Account',
         'built_with' => 'Built with PHP 8.2+, MySQL PDO & Vanilla ES6+.',
@@ -87,7 +87,7 @@ $cvToggleUrl = (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= Security::e($csrfToken) ?>">
     <meta name="base-url" content="<?= Security::e($baseUrl) ?>">
-    <title><?= Security::e($title ?? 'CodeVerse Academy — Sameera Khaled Altashi') ?></title>
+    <title><?= Security::e($title ?? 'CodeVerse Academy — Sameera Khaled ALTASHI') ?></title>
     <?php
         $assetBase = rtrim($baseUrl, '/');
         if (!str_ends_with($assetBase, '/public')) {
@@ -238,7 +238,7 @@ $cvToggleUrl = (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')
                     <span class="brand-text">CodeVerse <strong>Academy</strong></span>
                 </div>
                 <p class="muted">
-                    <?= Security::e($t['created_by']) ?> <strong><bdi>Sameera Khaled Altashi</bdi></strong> — <?= Security::e($t['footer_about']) ?>
+                    <?= Security::e($t['created_by']) ?> <strong><bdi>Sameera Khaled ALTASHI</bdi></strong> — <?= Security::e($t['footer_about']) ?>
                 </p>
             </div>
             <div>
@@ -272,7 +272,7 @@ $cvToggleUrl = (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/')
             </div>
         </div>
         <div class="container footer-bottom">
-            <span>&copy; <?= date('Y') ?> CodeVerse Academy — Sameera Khaled Altashi. <?= Security::e($t['built_with']) ?></span>
+            <span>&copy; <?= date('Y') ?> CodeVerse Academy — Sameera Khaled ALTASHI. <?= Security::e($t['built_with']) ?></span>
         </div>
     </footer>
 
