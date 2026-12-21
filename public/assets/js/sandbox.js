@@ -735,7 +735,7 @@
 
     var presets = {
         card: {
-            html: '<div class="card">\n  <h2>Sameera Khaled Altashi</h2>\n  <p>Violet Nebula Interactive Card — Edit HTML, CSS &amp; JS live.</p>\n  <button id="demoBtn">Trigger Glow</button>\n</div>',
+            html: '<div class="card">\n  <h2>Sameera Khaled ALTASHI</h2>\n  <p>Violet Nebula Interactive Card — Edit HTML, CSS &amp; JS live.</p>\n  <button id="demoBtn">Trigger Glow</button>\n</div>',
             css: 'body {\n  background: radial-gradient(circle at top, #241047, #090514);\n  color: #f5f3ff;\n  font-family: system-ui, sans-serif;\n  display: grid;\n  place-items: center;\n  min-height: 92vh;\n  margin: 0;\n}\n.card {\n  background: rgba(25, 14, 52, 0.9);\n  border: 1px solid #c084fc;\n  border-radius: 16px;\n  padding: 26px;\n  max-width: 360px;\n  text-align: center;\n  box-shadow: 0 0 32px rgba(168, 85, 247, 0.35);\n}\nbutton {\n  background: linear-gradient(135deg, #9333ea, #c084fc);\n  color: #ffffff;\n  border: none;\n  padding: 10px 20px;\n  border-radius: 10px;\n  font-weight: 700;\n  cursor: pointer;\n}',
             js: 'document.getElementById("demoBtn")?.addEventListener("click", () => {\n  const card = document.querySelector(".card");\n  card.style.boxShadow = "0 0 46px rgba(216, 180, 254, 0.75)";\n  card.querySelector("p").textContent = "Interactive JS state updated!";\n  console.log("Glow triggered!");\n});'
         },
