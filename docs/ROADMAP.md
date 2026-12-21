@@ -20,7 +20,7 @@ Goal: a W3Schools-class learning experience — broad tutorials, Try-it editor, 
 ## Phase 3 — Editor & execution
 - ⏳ Code editor upgrade (syntax highlighting, line numbers, tabs) for the playground
 - ✅ Real Python (Pyodide/WASM worker) and SQL (sql.js/SQLite worker) execution in the browser, verified headless
-- 🔄 Java/C#/Rust/PHP via server proxy (`POST /api/execute`, CSRF + allowlist + size/timeout/rate limits) to Judge0 CE by default; Piston opt-in via env (public Piston is whitelist-only). Judge0 language IDs verified via `/languages`; an end-to-end execute request is **not yet verified** (pending approval) — learner code is never `eval`/`exec`'d on the web server
+- ✅ Java/C#/Rust/PHP via server proxy (`POST /api/execute`, CSRF + allowlist + size/timeout/rate limits) to Codapi by default, verified end-to-end 2026-12-21 (Java, C# via `dotnet` sandbox, Rust, PHP all returned the expected output); Judge0/Piston opt-in via env (public Judge0 submissions returned 502/timeouts that day; public Piston is whitelist-only). Codapi has no stdin field, so stdin is rejected explicitly for these languages — learner code is never `eval`/`exec`'d on the web server
 
 ## Phase 4 — Learning system
 - ⏳ Exercises with instant checking, hints, solutions
@@ -34,7 +34,7 @@ Goal: a W3Schools-class learning experience — broad tutorials, Try-it editor, 
 - ✅ Legacy `/course/html-css` (and `/courses/html-css`) 301-redirects to `/course/html`
 - ✅ Link/form/button audit: 59 hrefs / 12 forms / 26 buttons checked, broken `baseUrl` links and nav search fixed, live-search dropdown fixed and XSS-escaped
 - ✅ Arabic/English RTL UI toggle; screenshots refreshed (1440px, demo data)
-- ⏳ Verify Judge0/Piston execute end-to-end for Java/C#/Rust/PHP (approval pending); run CI on GitHub; Apache + real-phone checks
+- ✅ Verify execute end-to-end for Java/C#/Rust/PHP (Codapi, 2026-12-21); ⏳ run CI on GitHub; Apache + real-phone checks
 
 ## Phase 5 — Platform quality
 - ✅ Smoke tests (`tests/smoke.php`, 66 checks, passing locally on MariaDB 10.11 + PHP 8.3)
