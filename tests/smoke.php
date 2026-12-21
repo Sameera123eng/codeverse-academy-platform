@@ -121,7 +121,7 @@ check('level thresholds (0 XP = L1, 100 = L2, 250 = L3)',
     && GamificationService::levelInfo(100)['level'] === 2
     && GamificationService::levelInfo(250)['level'] === 3);
 check('leaderboard display name is privacy-safe',
-    GamificationService::displayName('Sameera Khaled Altashi') === 'Sameera A.');
+    GamificationService::displayName('Sameera Khaled ALTASHI') === 'Sameera A.');
 
 $tmpEnv = tempnam(sys_get_temp_dir(), 'cv_env_');
 file_put_contents($tmpEnv, "SMOKE_CFG=file_value\nSMOKE_ZERO=5\n");
