@@ -7,7 +7,7 @@
 
 An interactive programming-learning platform by **Sameera Khaled ALTASHI**: structured courses, in-browser code practice, quizzes, XP, bookmarks, notes, achievements, and verifiable certificates — built with PHP 8.2+ (PDO), MySQL/MariaDB, and vanilla ES6+ JavaScript. No Node.js build step; runs on standard LAMP/XAMPP/Laragon hosting.
 
-> **Honest status:** HTML/CSS/JavaScript run live in a sandboxed browser iframe. Python runs for real in the browser via Pyodide (WebAssembly) and SQL via sql.js (SQLite/WebAssembly), both verified headless. Java, C#, Rust, and PHP are wired through a server-side proxy (`POST /api/execute`) to Judge0 CE by default (Piston opt-in) — the Judge0 language IDs were verified against its `/languages` endpoint, but an end-to-end execute request for those four languages is **not yet verified** (pending approval to send one), so they are not claimed as proven. Content is 12 courses / 66 lessons — a solid foundation, **not** breadth parity with W3Schools. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Honest status:** HTML/CSS/JavaScript run live in a sandboxed browser iframe. Python runs for real in the browser via Pyodide (WebAssembly) and SQL via sql.js (SQLite/WebAssembly), both verified headless. Java, C#, Rust, and PHP run through a server-side proxy (`POST /api/execute`) to Codapi by default (Judge0/Piston opt-in) — all four were verified end-to-end on 2026-12-21 with the expected output (C# via Codapi's `dotnet` sandbox). The public Judge0 CE submission endpoint returned Cloudflare 502/timeouts that day, which is why it is no longer the default. Codapi's public API has no stdin field, so stdin for these four languages is rejected explicitly rather than ignored. Content is 12 courses / 66 lessons — a solid foundation, **not** breadth parity with W3Schools. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Table of Contents
 - [Features](#features)
@@ -30,7 +30,7 @@ An interactive programming-learning platform by **Sameera Khaled ALTASHI**: stru
 | 📚 Course catalog | 12 seeded courses (HTML, CSS, JavaScript, PHP, SQL, Python, Java, C#, Rust, Git, Data Structures, Algorithms), 6 categories, category + difficulty filters, keyword search, global lesson search |
 | 🧭 Learning paths | 4 seeded paths: Full-Stack Web Foundations, Backend & Database Architect, Modern Systems & Developer Tools, Computer Science Foundations |
 | 💻 Lesson workbench | 66 seeded interactive lessons with explanation, starter code, expected output, challenge prompt, prev/next navigation |
-| ▶️ Code execution | HTML/CSS/JS live in `sandbox="allow-scripts"` iframe; Python real in-browser (Pyodide/WASM worker, verified headless); SQL real in-browser (sql.js/SQLite, verified); Java/C#/Rust/PHP via server proxy to Judge0 CE by default, Piston opt-in (execute request not yet end-to-end verified — see Honest status) |
+| ▶️ Code execution | HTML/CSS/JS live in `sandbox="allow-scripts"` iframe; Python real in-browser (Pyodide/WASM worker, verified headless); SQL real in-browser (sql.js/SQLite, verified); Java/C#/Rust/PHP via server proxy to Codapi by default, Judge0/Piston opt-in (all four verified end-to-end 2026-12-21 — see Honest status) |
 | 📝 Quizzes & glossary | 12 seeded quizzes (48 questions), instant grading, explanations, pass threshold, attempt history; 48-term programming glossary (`glossary_terms` table) with FAQ |
 | 🏆 Progress & gamification | Lesson completion, XP granted exactly once per lesson/quiz, levels with progress bar, daily XP goal, streaks, badges, privacy-safe leaderboard, bookmarks, notes, certificates with public verification code |
 | 🛡️ Admin (RBAC) | Create courses/lessons, publish/unpublish, manage user roles (`student` / `instructor` / `admin`) |
@@ -97,7 +97,7 @@ flowchart LR
     Controllers --> Views[Views + layout]
     Views --> Sandbox[Sandboxed iframe HTML/CSS/JS<br/>Pyodide Python · sql.js SQL]
     Browser -->|POST /api/execute| Exec[ExecuteController +<br/>CodeExecutionService]
-    Exec --> Judge[Judge0 CE default<br/>Piston opt-in]
+    Exec --> Judge[Codapi default<br/>Judge0/Piston opt-in]
 ```
 
 ## Tech Stack
@@ -113,7 +113,7 @@ flowchart LR
 
 1. Clone the repository into your web root.
 2. Create a MySQL/MariaDB database and import `database/schema.sql`, then `database/seed.sql`. (The schema creates/uses `codeverse_db` by default; it already includes the gamification/login-rate-limit tables, and the seed includes the Phase 4 content + glossary. Upgrading an older database instead? Apply `database/migrations/001_gamification.sql`, then `database/migrations/002_content_expansion.sql`.)
-3. Copy `.env.example` to `.env` and set your database credentials. Never commit `.env`. Code execution needs no setup for the default Judge0 CE provider (`EXECUTION_PROVIDER=judge0`, `JUDGE0_API_URL=https://ce.judge0.com`, token empty); set `EXECUTION_PROVIDER=piston` only with a self-hosted Piston or a legitimately granted whitelist token — the public Piston API is whitelist-only (non-commercial educational projects) and returns 401 unauthenticated. Python/SQL execution loads Pyodide/sql.js from the jsDelivr CDN in the learner's browser.
+3. Copy `.env.example` to `.env` and set your database credentials. Never commit `.env`. Code execution needs no setup for the default Codapi provider (`EXECUTION_PROVIDER=codapi`, `CODAPI_API_URL=https://api.codapi.org/v1`, token empty; free cloud tier is 1,000 runs/month). Set `EXECUTION_PROVIDER=judge0` for a working Judge0 instance, or `EXECUTION_PROVIDER=piston` only with a self-hosted Piston or a legitimately granted whitelist token — the public Piston API is whitelist-only (non-commercial educational projects) and returns 401 unauthenticated. Python/SQL execution loads Pyodide/sql.js from the jsDelivr CDN in the learner's browser.
 4. Point the document root at `public/` (or open the project through your local server with the included `.htaccess`).
 5. Create your admin account: set `ALLOW_FIRST_ADMIN=1` in `.env` (or the environment), register the first account — it becomes `admin` — then set `ALLOW_FIRST_ADMIN=0` again. With the default (`0`), the first registered user is a normal student, so nobody can claim a fresh deploy by registering first.
 
@@ -142,7 +142,7 @@ See [docs/security_review.md](docs/security_review.md), the phase-1 audit in [do
 
 ## Roadmap
 
-Phase 4 delivered: content expansion (12 courses / 66 lessons / 12 quizzes / 48 glossary terms / 4 paths), real in-browser Python + SQL, Judge0/Piston execution proxy for Java/C#/Rust/PHP (execute end-to-end still unverified), Arabic RTL UI toggle, a full link/form audit, and CI. Still ahead: much deeper content breadth (no W3Schools parity yet), exercises with auto-checking, reference pages, Arabic lesson content, certificates polish. Full plan: [docs/ROADMAP.md](docs/ROADMAP.md).
+Phase 4 delivered: content expansion (12 courses / 66 lessons / 12 quizzes / 48 glossary terms / 4 paths), real in-browser Python + SQL, Codapi execution proxy for Java/C#/Rust/PHP (all four verified end-to-end 2026-12-21; Judge0/Piston opt-in), Arabic RTL UI toggle, a full link/form audit, and CI. Still ahead: much deeper content breadth (no W3Schools parity yet), exercises with auto-checking, reference pages, Arabic lesson content, certificates polish. Full plan: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Contributing
 
