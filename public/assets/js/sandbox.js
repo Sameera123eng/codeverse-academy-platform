@@ -11,7 +11,7 @@
      *   SQL                     : sql.js (SQLite/WASM) in a Web Worker,
      *                             seeded demo DB (students/courses/enrollments)
      *   Java / C# / Rust / PHP  : POST /api/execute -> server proxy ->
-     *                             Judge0 CE by default (Piston opt-in via
+     *                             Codapi by default (Judge0/Piston opt-in via
      *                             server env; see CodeExecutionService.php)
      *
      * Python/SQL run in blob: workers so a runaway program can be
@@ -64,11 +64,249 @@
         switch (lang) {
             case 'python': return 'Python runs for real in your browser via Pyodide (WebAssembly). First run downloads the runtime and can take a few seconds.';
             case 'sql': return 'SQL runs for real in your browser via sql.js (SQLite/WebAssembly) against a seeded demo database (students, courses, enrollments).';
-            case 'java': return 'Java is compiled and run for real through this site\'s server proxy (Judge0 CE by default). Note: the public class must be named Main.';
-            case 'csharp': return 'C# is compiled and run for real through this site\'s server proxy (Judge0 CE by default).';
-            case 'rust': return 'Rust is compiled and run for real through this site\'s server proxy (Judge0 CE by default).';
-            case 'php': return 'PHP is run for real through this site\'s server proxy (Judge0 CE by default).';
+            case 'java': return 'Java is compiled and run for real through this site\'s server proxy (Codapi by default). Note: the public class must be named Main.';
+            case 'csharp': return 'C# is compiled and run for real through this site\'s server proxy (Codapi by default).';
+            case 'rust': return 'Rust is compiled and run for real through this site\'s server proxy (Codapi by default).';
+            case 'php': return 'PHP is run for real through this site\'s server proxy (Codapi by default).';
             default: return '';
+        }
+    }
+
+
+    /* ------------------------------------------------------------------ */
+    /* Phase 5 code editor: line numbers + syntax highlight overlay        */
+    /* Lightweight tokenizer, no external dependency. The textarea keeps  */
+    /* the real text (transparent glyphs, visible caret); a <pre> behind  */
+    /* it shows the highlighted copy and a gutter shows line numbers.     */
+    /* Scroll is synced on every scroll/input event. Editors stay LTR     */
+    /* even on RTL (Arabic) pages.                                        */
+    /* ------------------------------------------------------------------ */
+
+    var EDITOR_KEYWORDS = {
+        javascript: 'const let var function return if else for while do switch case break continue new class extends super this typeof instanceof in of try catch finally throw async await yield import export from default delete void null undefined true false',
+        python: 'def return if elif else for while in not and or is None True False class import from as pass break continue lambda try except finally raise with yield global nonlocal assert del print len range str int float list dict set tuple',
+        php: 'echo function return if elseif else foreach while for as class public private protected static new try catch finally throw namespace use extends implements interface abstract final const var global isset empty array true false null fn match switch case break continue',
+        java: 'public private protected class static void int long double float boolean char byte short if else for while do switch case break continue return new this super extends implements interface abstract final try catch finally throw throws enum package import instanceof var true false null String System',
+        csharp: 'using namespace public private protected internal class static void int long double float bool char string var if else foreach for while do switch case break continue return new this base extends interface abstract virtual override sealed try catch finally throw async await true false null Console',
+        rust: 'fn let mut const static struct enum impl trait pub use mod match if else for while loop break continue return in ref move self Self true false Option Some None Result Ok Err println vec',
+        sql: 'SELECT FROM WHERE ORDER BY GROUP HAVING JOIN INNER LEFT RIGHT FULL OUTER ON INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE PRIMARY KEY NOT NULL AND OR AS DISTINCT LIMIT OFFSET COUNT SUM AVG MIN MAX BETWEEN LIKE IN IS',
+        bash: 'git init status add commit log branch checkout switch merge pull push clone remote diff reset restore stash echo cd ls mkdir rm cp mv cat',
+        css: 'color background margin padding border display flex grid width height font-family font-size font-weight text-align position top left right bottom content cursor overflow gap align-items justify-content border-radius box-shadow transition transform opacity',
+        html: ''
+    };
+
+    function highlightCode(code, lang) {
+        lang = normalizeLang(lang);
+        var keywords = {};
+        (EDITOR_KEYWORDS[lang] || EDITOR_KEYWORDS.javascript).split(' ').forEach(function (w) {
+            if (w) keywords[lang === 'sql' ? w.toUpperCase() : w] = true;
+        });
+        var pattern;
+        if (lang === 'html') {
+            pattern = /(<!--[\s\S]*?-->)|(<\/?[a-zA-Z][^>\s]*|\/?>)|([a-zA-Z-]+)(?==)|("[^"]*"|'[^']*')/g;
+        } else if (lang === 'css') {
+            pattern = /(\/\*[\s\S]*?\*\/)|("[^"]*"|'[^']*')|(#[0-9a-fA-F]{3,8}\b)|([a-zA-Z-]+)(?=\s*:)|([.#][a-zA-Z][\w-]*)|(\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw|s|ms)?\b)/g;
+        } else {
+            pattern = /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/|--[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)/g;
+            if (lang === 'python' || lang === 'bash') {
+                pattern = /(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(\d+(?:\.\d+)?)\b|([A-Za-z_][\w]*)/g;
+            }
+            if (lang === 'sql') {
+                pattern = /(--[^\n]*)|('(?:''|[^'])*')|\b(\d+(?:\.\d+)?)\b|([A-Za-z_][\w]*)/g;
+            }
+        }
+        var out = '';
+        var last = 0;
+        var m;
+        while ((m = pattern.exec(code)) !== null) {
+            out += escapeHtml(code.slice(last, m.index));
+            var text = m[0];
+            var cls = null;
+            if (lang === 'html') {
+                cls = m[1] ? 'tok-comment' : (m[2] ? 'tok-tag' : (m[3] ? 'tok-attr' : 'tok-string'));
+            } else if (lang === 'css') {
+                cls = m[1] ? 'tok-comment' : (m[2] ? 'tok-string' : (m[3] ? 'tok-number' : (m[4] ? 'tok-property' : (m[5] ? 'tok-selector' : 'tok-number'))));
+            } else if (m[1]) {
+                // In JS-like languages a leading # is not a comment; the
+                // alternation only matches it for python/bash/sql patterns
+                // and for preprocessor-style lines elsewhere, which is fine.
+                cls = 'tok-comment';
+            } else if (m[2]) {
+                cls = 'tok-string';
+            } else if (m[3]) {
+                cls = 'tok-number';
+            } else if (m[4]) {
+                var key = lang === 'sql' ? text.toUpperCase() : text;
+                if (keywords[key]) cls = 'tok-keyword';
+                else if (/^[A-Z]/.test(text)) cls = 'tok-type';
+            }
+            out += cls ? '<span class="' + cls + '">' + escapeHtml(text) + '</span>' : escapeHtml(text);
+            last = m.index + text.length;
+            if (text.length === 0) pattern.lastIndex++;
+        }
+        out += escapeHtml(code.slice(last));
+        // Trailing newline needs a filler so the highlight height matches.
+        if (code.endsWith('\n') || code === '') out += ' ';
+        return out;
+    }
+
+    var editorRegistry = new Map();
+
+    function refreshEditor(textarea) {
+        var ed = editorRegistry.get(textarea);
+        if (!ed) return;
+        var lang = normalizeLang(textarea.dataset.lang || ed.lang);
+        ed.lang = lang;
+        ed.code.innerHTML = highlightCode(textarea.value, lang);
+        var lines = textarea.value.split('\n').length;
+        var nums = '';
+        for (var i = 1; i <= lines; i++) nums += i + '\n';
+        ed.gutter.textContent = nums;
+        syncEditorScroll(textarea);
+    }
+
+    function syncEditorScroll(textarea) {
+        var ed = editorRegistry.get(textarea);
+        if (!ed) return;
+        ed.highlight.scrollTop = textarea.scrollTop;
+        ed.highlight.scrollLeft = textarea.scrollLeft;
+        ed.gutter.scrollTop = textarea.scrollTop;
+    }
+
+    function setEditorValue(textarea, value) {
+        if (!textarea) return;
+        textarea.value = value;
+        refreshEditor(textarea);
+    }
+
+    function enhanceEditor(textarea, lang, runButton) {
+        if (!textarea || editorRegistry.has(textarea)) return;
+        textarea.dataset.lang = normalizeLang(lang || textarea.dataset.lang || 'javascript');
+        var wrap = document.createElement('div');
+        wrap.className = 'cv-editor';
+        wrap.setAttribute('dir', 'ltr');
+        var gutter = document.createElement('div');
+        gutter.className = 'cv-editor-gutter';
+        gutter.setAttribute('aria-hidden', 'true');
+        var main = document.createElement('div');
+        main.className = 'cv-editor-main';
+        var highlight = document.createElement('pre');
+        highlight.className = 'cv-editor-highlight';
+        highlight.setAttribute('aria-hidden', 'true');
+        var codeEl = document.createElement('code');
+        highlight.appendChild(codeEl);
+
+        textarea.parentNode.insertBefore(wrap, textarea);
+        wrap.appendChild(gutter);
+        wrap.appendChild(main);
+        main.appendChild(highlight);
+        main.appendChild(textarea);
+        textarea.classList.add('cv-editor-input');
+        textarea.setAttribute('dir', 'ltr');
+        textarea.setAttribute('wrap', 'off');
+        textarea.spellcheck = false;
+
+        editorRegistry.set(textarea, {
+            lang: textarea.dataset.lang, gutter: gutter,
+            highlight: highlight, code: codeEl, runButton: runButton || null
+        });
+
+        textarea.addEventListener('input', function () { refreshEditor(textarea); });
+        textarea.addEventListener('scroll', function () { syncEditorScroll(textarea); });
+        textarea.addEventListener('keydown', function (event) {
+            editorKeydown(textarea, event);
+        });
+        refreshEditor(textarea);
+    }
+
+    function insertAtCursor(textarea, text, selectOffset) {
+        var start = textarea.selectionStart;
+        var end = textarea.selectionEnd;
+        textarea.setRangeText(text, start, end, 'end');
+        if (typeof selectOffset === 'number') {
+            textarea.selectionStart = textarea.selectionEnd = start + selectOffset;
+        }
+        refreshEditor(textarea);
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function editorKeydown(textarea, event) {
+        var ed = editorRegistry.get(textarea);
+        // Ctrl/Cmd+Enter runs the code where a run button exists.
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+            if (ed && ed.runButton) {
+                event.preventDefault();
+                ed.runButton.click();
+            }
+            return;
+        }
+        if (event.key === 'Tab') {
+            event.preventDefault();
+            var start = textarea.selectionStart;
+            var end = textarea.selectionEnd;
+            var value = textarea.value;
+            var lineStart = value.lastIndexOf('\n', start - 1) + 1;
+            if (start === end && !event.shiftKey) {
+                insertAtCursor(textarea, '    ');
+                return;
+            }
+            var block = value.slice(lineStart, end);
+            var lines = block.split('\n');
+            var changed;
+            if (event.shiftKey) {
+                changed = lines.map(function (line) {
+                    return line.replace(/^( {1,4}|\t)/, '');
+                });
+            } else {
+                changed = lines.map(function (line) { return '    ' + line; });
+            }
+            var newBlock = changed.join('\n');
+            textarea.setRangeText(newBlock, lineStart, end, 'select');
+            textarea.selectionStart = lineStart;
+            textarea.selectionEnd = lineStart + newBlock.length;
+            refreshEditor(textarea);
+            textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            return;
+        }
+        // Auto-close brackets and quotes; typing the closing character
+        // over an auto-inserted one just moves past it.
+        var pairs = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'", '`': '`' };
+        var closers = { ')': true, ']': true, '}': true, '"': true, "'": true, '`': true };
+        var startPos = textarea.selectionStart;
+        var nextChar = textarea.value.charAt(startPos);
+        if (closers[event.key] && startPos === textarea.selectionEnd && nextChar === event.key) {
+            event.preventDefault();
+            textarea.selectionStart = textarea.selectionEnd = startPos + 1;
+            return;
+        }
+        if (pairs[event.key] && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            // Do not auto-close quotes right after a word character
+            // (apostrophes in comments/text).
+            var prevChar = textarea.value.charAt(startPos - 1);
+            if ((event.key === '"' || event.key === "'" || event.key === '`') && /[\w]/.test(prevChar)) return;
+            event.preventDefault();
+            var selected = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd);
+            insertAtCursor(textarea, event.key + selected + pairs[event.key], 1 + selected.length);
+            if (selected) {
+                textarea.selectionStart = startPos + 1;
+                textarea.selectionEnd = startPos + 1 + selected.length;
+            }
+            return;
+        }
+        if (event.key === 'Enter') {
+            // Keep the current line indentation on the new line; add one
+            // level after an opening brace/bracket/colon (Python).
+            var value2 = textarea.value;
+            var pos = textarea.selectionStart;
+            var lineStart2 = value2.lastIndexOf('\n', pos - 1) + 1;
+            var indentMatch = value2.slice(lineStart2, pos).match(/^[ \t]*/);
+            var indent = indentMatch ? indentMatch[0] : '';
+            var before = value2.slice(lineStart2, pos).trimEnd();
+            if (/[{[(:]$/.test(before)) indent += '    ';
+            if (indent) {
+                event.preventDefault();
+                insertAtCursor(textarea, '\n' + indent);
+            }
         }
     }
 
@@ -419,7 +657,7 @@
         if (!data.ok) {
             throw new Error(data.error || ('Execution failed (HTTP ' + response.status + ').'));
         }
-        var providerLabel = data.provider === 'piston' ? 'Piston API' : 'Judge0 CE';
+        var providerLabel = data.provider === 'piston' ? 'Piston API' : (data.provider === 'judge0' ? 'Judge0 CE' : 'Codapi');
         var lines = ['[' + (data.version ? data.version : lang) + ' via ' + providerLabel + ']'];
         if (data.status_description && data.status_description !== 'Accepted') {
             lines.push('[status: ' + data.status_description + ']');
@@ -610,7 +848,7 @@
     if (btnRunLesson) btnRunLesson.addEventListener('click', runLessonCode);
     if (btnResetLesson && lessonEditor) {
         btnResetLesson.addEventListener('click', function () {
-            if (lessonBackup) lessonEditor.value = lessonBackup.value;
+            if (lessonBackup) setEditorValue(lessonEditor, lessonBackup.value);
             var lang = lessonLang();
             if (lang === 'html' || lang === 'css' || lang === 'javascript') {
                 runLessonCode();
@@ -767,9 +1005,9 @@
     if (pgRunBtn) pgRunBtn.addEventListener('click', runPlayground);
     if (pgResetBtn) {
         pgResetBtn.addEventListener('click', function () {
-            if (pgHtml) pgHtml.value = initHtml;
-            if (pgCss) pgCss.value = initCss;
-            if (pgJs) pgJs.value = initJs;
+            if (pgHtml) setEditorValue(pgHtml, initHtml);
+            if (pgCss) setEditorValue(pgCss, initCss);
+            if (pgJs) setEditorValue(pgJs, initJs);
             runPlayground();
         });
     }
@@ -782,9 +1020,9 @@
         pgPreset.addEventListener('change', function () {
             var p = presets[pgPreset.value];
             if (p) {
-                if (pgHtml) pgHtml.value = p.html;
-                if (pgCss) pgCss.value = p.css;
-                if (pgJs) pgJs.value = p.js;
+                if (pgHtml) setEditorValue(pgHtml, p.html);
+                if (pgCss) setEditorValue(pgCss, p.css);
+                if (pgJs) setEditorValue(pgJs, p.js);
                 runPlayground();
             }
         });
@@ -828,19 +1066,19 @@
             code: 'SELECT s.name, c.title\nFROM students s\nINNER JOIN enrollments e ON s.id = e.student_id\nINNER JOIN courses c ON c.id = e.course_id\nORDER BY s.name, c.title;'
         },
         java: {
-            label: 'Java — compiled & run via Judge0 CE (public class must be Main)',
+            label: 'Java — compiled & run via Codapi (public class must be Main)',
             code: 'public class Main {\n    public static void main(String[] args) {\n        String platform = "CodeVerse Java";\n        System.out.println("Hello from " + platform + "!");\n        System.out.println("15 + 27 = " + (15 + 27));\n    }\n}'
         },
         csharp: {
-            label: 'C# — compiled & run via Judge0 CE',
+            label: 'C# — compiled & run via Codapi',
             code: 'using System;\n\npublic class Greeter {\n    public string SayHello(string name) => $"Hello, {name}!";\n\n    public static void Main() {\n        var greeter = new Greeter();\n        Console.WriteLine(greeter.SayHello("World"));\n    }\n}'
         },
         rust: {
-            label: 'Rust — compiled & run via Judge0 CE',
+            label: 'Rust — compiled & run via Codapi',
             code: 'fn main() {\n    let language = "Rust";\n    let mut version = 1;\n    version += 1;\n    println!("Mastering {} v{}", language, version);\n}'
         },
         php: {
-            label: 'PHP — run via Judge0 CE',
+            label: 'PHP — run via Codapi',
             code: '<?php\n$name = "World";\necho "Hello, $name! Welcome to CodeVerse.\\n";\n$squares = array_map(fn($n) => $n ** 2, [1, 2, 3, 4]);\necho "Squares: " . implode(", ", $squares) . "\\n";'
         }
     };
@@ -853,7 +1091,8 @@
         function labShowSample(lang) {
             var sample = labSamples[lang];
             if (!sample) return;
-            labCode.value = sample.code;
+            labCode.dataset.lang = normalizeLang(lang);
+            setEditorValue(labCode, sample.code);
             if (labStdin) labStdin.value = '';
             if (labCodeLabel) labCodeLabel.textContent = sample.label;
         }
@@ -869,7 +1108,8 @@
             labCurrent = normalizeLang(labLanguage.value);
             var saved = labBuffers[labCurrent];
             if (saved) {
-                labCode.value = saved.code;
+                labCode.dataset.lang = labCurrent;
+                setEditorValue(labCode, saved.code);
                 if (labStdin) labStdin.value = saved.stdin;
                 if (labCodeLabel && labSamples[labCurrent]) labCodeLabel.textContent = labSamples[labCurrent].label;
             } else {
@@ -912,4 +1152,179 @@
             }
         });
     }
+
+    /* ------------------------------------------------------------------ */
+    /* Phase 5 instantly graded lesson exercises                           */
+    /* Check types: output (normalized stdout equals expected),           */
+    /* contains (normalized stdout/rendered text contains expected),      */
+    /* code_contains (normalized source contains expected; used where     */
+    /* execution cannot judge, e.g. CSS and Git commands).                */
+    /* ------------------------------------------------------------------ */
+
+    function normalizeOutput(text) {
+        return String(text == null ? '' : text)
+            .replace(/\r\n/g, '\n')
+            .split('\n')
+            .map(function (line) { return line.replace(/[ \t]+$/, ''); })
+            .join('\n')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+    }
+
+    function normalizeCode(text) {
+        return String(text == null ? '' : text)
+            .toLowerCase()
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+
+    // runLanguage output carries an engine header line such as
+    // "[Codapi php sandbox via Codapi]" or the sql.js banner; grading
+    // compares the program output, not the banner.
+    function stripEngineHeader(text) {
+        var lines = String(text == null ? '' : text).split('\n');
+        if (lines.length && /^\[.*\]$/.test(lines[0].trim())) lines.shift();
+        if (lines.length && /^\[status:.*\]$/.test(lines[0].trim())) lines.shift();
+        return lines.join('\n');
+    }
+
+    function runInCaptureFrame(buildDoc) {
+        return new Promise(function (resolve, reject) {
+            var frame = document.createElement('iframe');
+            frame.setAttribute('sandbox', 'allow-scripts');
+            frame.style.display = 'none';
+            frame.title = 'Exercise check';
+            var done = false;
+            var timer = setTimeout(function () {
+                finish(new Error('Exercise check timed out after 4s.'));
+            }, 4000);
+            function finish(err, value) {
+                if (done) return;
+                done = true;
+                clearTimeout(timer);
+                window.removeEventListener('message', onMessage);
+                frame.remove();
+                if (err) reject(err); else resolve(value);
+            }
+            function onMessage(event) {
+                if (event.source !== frame.contentWindow) return;
+                var d = event.data;
+                if (!d || !d.__cv_exercise) return;
+                if (d.error) finish(new Error(d.error));
+                else finish(null, d.text || '');
+            }
+            window.addEventListener('message', onMessage);
+            document.body.appendChild(frame);
+            frame.srcdoc = buildDoc();
+        });
+    }
+
+    function captureJavaScript(code) {
+        return runInCaptureFrame(function () {
+            return '<!doctype html><html><body><script>\n'
+                + '(function(){\n'
+                + '  var lines = [];\n'
+                + '  var fmt = function(a){ return typeof a === "object" ? JSON.stringify(a) : String(a); };\n'
+                + '  console.log = function(){ lines.push(Array.from(arguments).map(fmt).join(" ")); };\n'
+                + '  console.error = function(){ lines.push("[ERROR] " + Array.from(arguments).map(fmt).join(" ")); };\n'
+                + '  try {\n' + escapeClosingTag(code, 'script') + '\n'
+                + '    parent.postMessage({ __cv_exercise: true, text: lines.join("\\n") }, ' + JSON.stringify(parentOrigin) + ');\n'
+                + '  } catch (err) {\n'
+                + '    parent.postMessage({ __cv_exercise: true, error: err.message, text: lines.join("\\n") }, ' + JSON.stringify(parentOrigin) + ');\n'
+                + '  }\n'
+                + '})();\n'
+                + '<\/script></body></html>';
+        });
+    }
+
+    function captureRenderedText(html) {
+        return runInCaptureFrame(function () {
+            return '<!doctype html><html><body>' + html
+                + '<script>\n'
+                + 'window.addEventListener("load", function(){\n'
+                + '  parent.postMessage({ __cv_exercise: true, text: document.body.innerText || "" }, ' + JSON.stringify(parentOrigin) + ');\n'
+                + '});\n'
+                + '<\/script></body></html>';
+        });
+    }
+
+    async function exerciseActualOutput(lang, code) {
+        if (lang === 'javascript') return captureJavaScript(code);
+        if (lang === 'html') return captureRenderedText(code);
+        if (lang === 'css' || lang === 'bash' || lang === 'git') {
+            throw new Error('This exercise is checked from your code, not by running it.');
+        }
+        var output = await runLanguage(lang, code, '', null);
+        return stripEngineHeader(output);
+    }
+
+    function gradeExercise(checkType, expected, actual) {
+        if (checkType === 'code_contains') {
+            return normalizeCode(actual).indexOf(normalizeCode(expected)) !== -1;
+        }
+        if (checkType === 'contains') {
+            return normalizeOutput(actual).indexOf(normalizeOutput(expected)) !== -1;
+        }
+        return normalizeOutput(actual) === normalizeOutput(expected);
+    }
+
+    var exerciseBox = document.getElementById('exerciseBox');
+    var btnCheckExercise = document.getElementById('btnCheckExercise');
+    var exerciseFeedback = document.getElementById('exerciseFeedback');
+    var exerciseDataEl = document.getElementById('exerciseData');
+    if (exerciseBox && btnCheckExercise && exerciseFeedback && exerciseDataEl && lessonEditor) {
+        var exercise = null;
+        try { exercise = JSON.parse(exerciseDataEl.textContent); } catch (_) {}
+        if (exercise) {
+            var checking = false;
+            btnCheckExercise.addEventListener('click', async function () {
+                if (checking) return;
+                checking = true;
+                btnCheckExercise.disabled = true;
+                exerciseFeedback.className = 'exercise-feedback is-checking';
+                exerciseFeedback.textContent = 'Checking…';
+                var code = lessonEditor.value;
+                var actual = '';
+                try {
+                    actual = exercise.check_type === 'code_contains'
+                        ? code
+                        : await exerciseActualOutput(lessonLang(), code);
+                    var passed = gradeExercise(exercise.check_type, exercise.expected, actual);
+                    if (passed) {
+                        exerciseFeedback.className = 'exercise-feedback is-pass';
+                        exerciseFeedback.innerHTML = '<strong>✓ Correct!</strong> Your '
+                            + (exercise.check_type === 'code_contains' ? 'code' : 'output')
+                            + ' matches the exercise. Well done.';
+                    } else {
+                        exerciseFeedback.className = 'exercise-feedback is-fail';
+                        exerciseFeedback.innerHTML = '<strong>✗ Not yet.</strong> Compare expected and actual, then try again.'
+                            + '<div class="exercise-compare"><div><span>Expected</span><pre>'
+                            + escapeHtml(exercise.expected) + '</pre></div>'
+                            + '<div><span>Actual</span><pre>'
+                            + escapeHtml(actual === '' ? '(no output)' : actual) + '</pre></div></div>';
+                    }
+                } catch (err) {
+                    exerciseFeedback.className = 'exercise-feedback is-fail';
+                    exerciseFeedback.innerHTML = '<strong>✗ Could not check:</strong> '
+                        + escapeHtml(err && err.message ? err.message : String(err))
+                        + '<div class="exercise-compare"><div><span>Expected</span><pre>'
+                        + escapeHtml(exercise.expected) + '</pre></div></div>';
+                } finally {
+                    checking = false;
+                    btnCheckExercise.disabled = false;
+                }
+            });
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Enhance every code textarea with the Phase 5 editor                 */
+    /* ------------------------------------------------------------------ */
+
+    enhanceEditor(lessonEditor, lessonEditor ? lessonEditor.dataset.lang : 'javascript', btnRunLesson);
+    enhanceEditor(pgHtml, 'html', pgRunBtn);
+    enhanceEditor(pgCss, 'css', pgRunBtn);
+    enhanceEditor(pgJs, 'javascript', pgRunBtn);
+    enhanceEditor(labCode, labCode ? (labCode.dataset.lang || 'python') : 'python', labRunBtn);
+
 })();
