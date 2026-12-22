@@ -61,6 +61,35 @@
                     </div>
                 <?php endif; ?>
 
+                <?php if (!empty($lesson['exercise_prompt'])): ?>
+                    <div class="exercise-box" id="exerciseBox">
+                        <h3>✏️ Exercise — Instant Check</h3>
+                        <p><?= Security::e($lesson['exercise_prompt']) ?></p>
+                        <p class="muted">Write your code in the editor, then press Check. You get pass/fail feedback immediately.</p>
+                        <div class="exercise-actions">
+                            <button type="button" id="btnCheckExercise" class="btn btn-sm btn-accent">✓ Check My Answer</button>
+                        </div>
+                        <div id="exerciseFeedback" class="exercise-feedback" aria-live="polite"></div>
+                        <?php if (!empty($lesson['exercise_hint'])): ?>
+                            <details>
+                                <summary>💡 Show hint</summary>
+                                <p><?= Security::e($lesson['exercise_hint']) ?></p>
+                            </details>
+                        <?php endif; ?>
+                        <?php if (!empty($lesson['exercise_solution'])): ?>
+                            <details>
+                                <summary>🔑 Show solution</summary>
+                                <pre><?= Security::e($lesson['exercise_solution']) ?></pre>
+                            </details>
+                        <?php endif; ?>
+                        <script type="application/json" id="exerciseData"><?= json_encode([
+                            'check_type' => in_array($lesson['exercise_check_type'] ?? 'output', ['output', 'contains', 'code_contains'], true)
+                                ? $lesson['exercise_check_type'] : 'output',
+                            'expected' => (string)($lesson['exercise_expected'] ?? ''),
+                        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+                    </div>
+                <?php endif; ?>
+
                 <?php if ($currentUser): ?>
                     <div class="notes-box">
                         <label for="lessonNoteInput"><strong>Personal Study Notes</strong></label>
@@ -100,7 +129,7 @@
 
             <section class="sandbox-card" aria-label="Interactive Lesson Code Editor">
                 <div class="sandbox-toolbar">
-                    <span class="sandbox-lang">Language: <strong><?= Security::e(strtoupper($lesson['code_language'])) ?></strong></span>
+                    <span class="sandbox-lang">Language: <strong><?= Security::e(strtoupper($lesson['code_language'])) ?></strong> <small class="muted">(Ctrl/⌘+Enter to run)</small></span>
                     <div class="sandbox-btns">
                         <button type="button" id="btnRunLessonCode" class="btn btn-sm btn-primary">▶ Run Code</button>
                         <button type="button" id="btnCopyLessonCode" class="btn btn-sm btn-ghost">Copy</button>

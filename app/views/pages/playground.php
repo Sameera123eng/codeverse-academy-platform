@@ -3,7 +3,7 @@
         <div class="section-head">
             <div>
                 <h1>Interactive Code Playground</h1>
-                <p class="muted">Write HTML, CSS, and JavaScript side by side with instant sandboxed browser preview — then run real Python, SQL, Java, C#, Rust, and PHP in the Language Lab below. No simulated output: every result is produced by actually executing your code.</p>
+                <p class="muted">Write HTML, CSS, and JavaScript side by side with instant sandboxed browser preview — then run real Python, SQL, Java, C#, Rust, and PHP in the Language Lab below. No simulated output: every result is produced by actually executing your code. Editors have line numbers and syntax highlighting; press Ctrl/⌘+Enter to run.</p>
             </div>
             <div class="sandbox-btns">
                 <select id="playgroundPreset" aria-label="Load starter example">
@@ -21,7 +21,7 @@
             <div class="pg-editors">
                 <div class="pg-pane">
                     <div class="pg-pane-head"><span>HTML5</span><button type="button" class="copy-pane" data-target="pgHtml">Copy</button></div>
-                    <textarea id="pgHtml" spellcheck="false" aria-label="HTML Editor"><div class="card">
+                    <textarea id="pgHtml" data-lang="html" spellcheck="false" aria-label="HTML Editor"><div class="card">
   <h2>CodeVerse Live Studio</h2>
   <p>Edit HTML, CSS, or JS and see instant updates safely inside a sandboxed iframe.</p>
   <button id="demoBtn">Click to Glow</button>
@@ -29,7 +29,7 @@
                 </div>
                 <div class="pg-pane">
                     <div class="pg-pane-head"><span>CSS3</span><button type="button" class="copy-pane" data-target="pgCss">Copy</button></div>
-                    <textarea id="pgCss" spellcheck="false" aria-label="CSS Editor">body {
+                    <textarea id="pgCss" data-lang="css" spellcheck="false" aria-label="CSS Editor">body {
   background: #090d16;
   color: #e2e8f0;
   font-family: system-ui, sans-serif;
@@ -59,7 +59,7 @@ button {
                 </div>
                 <div class="pg-pane">
                     <div class="pg-pane-head"><span>JavaScript (ES6+)</span><button type="button" class="copy-pane" data-target="pgJs">Copy</button></div>
-                    <textarea id="pgJs" spellcheck="false" aria-label="JavaScript Editor">document.getElementById("demoBtn").addEventListener("click", () => {
+                    <textarea id="pgJs" data-lang="javascript" spellcheck="false" aria-label="JavaScript Editor">document.getElementById("demoBtn").addEventListener("click", () => {
   const card = document.querySelector(".card");
   card.style.borderColor = "#a855f7";
   card.querySelector("h2").textContent = "Sandboxed JS Executed!";
@@ -116,7 +116,7 @@ button {
                     <span id="labCodeLabel">Python</span>
                     <button type="button" class="copy-pane" data-target="labCode">Copy</button>
                 </div>
-                <textarea id="labCode" spellcheck="false" aria-label="Language Lab code editor">def greet(name):
+                <textarea id="labCode" data-lang="python" spellcheck="false" aria-label="Language Lab code editor">def greet(name):
     return f"Hello, {name}! Welcome to CodeVerse."
 
 print(greet("World"))
