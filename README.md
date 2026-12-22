@@ -30,6 +30,8 @@ An interactive programming-learning platform by **Sameera Khaled ALTASHI**: stru
 | 📚 Course catalog | 12 seeded courses (HTML, CSS, JavaScript, PHP, SQL, Python, Java, C#, Rust, Git, Data Structures, Algorithms), 6 categories, category + difficulty filters, keyword search, global lesson search |
 | 🧭 Learning paths | 4 seeded paths: Full-Stack Web Foundations, Backend & Database Architect, Modern Systems & Developer Tools, Computer Science Foundations |
 | 💻 Lesson workbench | 66 seeded interactive lessons with explanation, starter code, expected output, challenge prompt, prev/next navigation |
+| ✏️ Code editor | Line numbers, syntax highlighting (lightweight built-in tokenizer, no CDN), Tab/Shift-Tab indent, auto-close brackets/quotes, Ctrl/⌘+Enter to run — in the lesson editor, playground HTML/CSS/JS panes, and Language Lab; editor stays LTR on Arabic RTL pages |
+| ✅ Instant exercises | 12 instantly graded exercises (one per course) with prompt, hint, solution, and immediate pass/fail feedback showing expected vs actual; check types `output` / `contains` / `code_contains` (CSS and Git are checked from source, the rest by real execution) |
 | ▶️ Code execution | HTML/CSS/JS live in `sandbox="allow-scripts"` iframe; Python real in-browser (Pyodide/WASM worker, verified headless); SQL real in-browser (sql.js/SQLite, verified); Java/C#/Rust/PHP via server proxy to Codapi by default, Judge0/Piston opt-in (all four verified end-to-end 2026-12-21 — see Honest status) |
 | 📝 Quizzes & glossary | 12 seeded quizzes (48 questions), instant grading, explanations, pass threshold, attempt history; 48-term programming glossary (`glossary_terms` table) with FAQ |
 | 🏆 Progress & gamification | Lesson completion, XP granted exactly once per lesson/quiz, levels with progress bar, daily XP goal, streaks, badges, privacy-safe leaderboard, bookmarks, notes, certificates with public verification code |
@@ -81,7 +83,7 @@ Existing installs: apply `database/migrations/001_gamification.sql` once. Fresh 
 
 ## Courses & Learning Paths
 
-Seed content (`database/seed.sql`, verified by fresh import): 6 categories, 4 learning paths, 12 courses, 66 lessons, 12 quizzes (48 questions), 48 glossary terms, 5 achievements. Existing installs upgrade with `database/migrations/002_content_expansion.sql` (idempotent; re-running it does not duplicate rows). The old combined `html-css` course slug is now `html` (CSS is its own course); `/course/html-css` and `/courses/html-css` 301-redirect to `/course/html`. Content breadth is still the main gap versus large tutorial sites — 66 lessons is not W3Schools-scale coverage. See [docs/LEARNING_PATHS.md](docs/LEARNING_PATHS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+Seed content (`database/seed.sql`, verified by fresh import): 6 categories, 4 learning paths, 12 courses, 66 lessons, 12 quizzes (48 questions), 48 glossary terms, 5 achievements. Existing installs upgrade with `database/migrations/002_content_expansion.sql`, then `database/migrations/003_exercises.sql` for the exercise columns + 12 seeded exercises (both idempotent; re-running does not duplicate rows). The old combined `html-css` course slug is now `html` (CSS is its own course); `/course/html-css` and `/courses/html-css` 301-redirect to `/course/html`. Content breadth is still the main gap versus large tutorial sites — 66 lessons is not W3Schools-scale coverage. See [docs/LEARNING_PATHS.md](docs/LEARNING_PATHS.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -142,7 +144,7 @@ See [docs/security_review.md](docs/security_review.md), the phase-1 audit in [do
 
 ## Roadmap
 
-Phase 4 delivered: content expansion (12 courses / 66 lessons / 12 quizzes / 48 glossary terms / 4 paths), real in-browser Python + SQL, Codapi execution proxy for Java/C#/Rust/PHP (all four verified end-to-end 2026-12-21; Judge0/Piston opt-in), Arabic RTL UI toggle, a full link/form audit, and CI. Still ahead: much deeper content breadth (no W3Schools parity yet), exercises with auto-checking, reference pages, Arabic lesson content, certificates polish. Full plan: [docs/ROADMAP.md](docs/ROADMAP.md).
+Phase 4 delivered: content expansion (12 courses / 66 lessons / 12 quizzes / 48 glossary terms / 4 paths), real in-browser Python + SQL, Codapi execution proxy for Java/C#/Rust/PHP (all four verified end-to-end 2026-12-21; Judge0/Piston opt-in), Arabic RTL UI toggle, a full link/form audit, and CI. Phase 5 delivered locally: upgraded code editor (line numbers, highlighting, Tab indent, auto-close, Ctrl/⌘+Enter) and 12 instantly graded exercises, one per course. Still ahead: much deeper content breadth (no W3Schools parity yet), exercises on every lesson, reference pages, Arabic lesson content, certificates polish. Full plan: [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Contributing
 
