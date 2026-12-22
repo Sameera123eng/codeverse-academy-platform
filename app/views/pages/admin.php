@@ -96,6 +96,9 @@ $cvAr = $cvLang === 'ar';
                                 <option value="csharp">csharp</option>
                                 <option value="sql">sql</option>
                                 <option value="rust">rust</option>
+                                <option value="css">css</option>
+                                <option value="php">php</option>
+                                <option value="bash">bash (Git)</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -118,6 +121,32 @@ $cvAr = $cvLang === 'ar';
                     <div class="form-group">
                         <label for="lOut"><?= $cvAr ? 'المخرجات المتوقعة' : 'Expected Output' ?></label>
                         <input type="text" id="lOut" name="expected_output" placeholder="Expected result">
+                    </div>
+                    <div class="form-group">
+                        <label for="lExPrompt"><?= $cvAr ? 'تمرين بتصحيح فوري (اختياري)' : 'Instantly Graded Exercise (optional)' ?></label>
+                        <textarea id="lExPrompt" name="exercise_prompt" rows="2" placeholder="Exercise prompt shown to the learner"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="lExHint"><?= $cvAr ? 'تلميح التمرين' : 'Exercise Hint' ?></label>
+                        <input type="text" id="lExHint" name="exercise_hint" placeholder="Hint (shown on demand)">
+                    </div>
+                    <div class="form-group">
+                        <label for="lExSolution"><?= $cvAr ? 'حل التمرين' : 'Exercise Solution' ?></label>
+                        <textarea id="lExSolution" name="exercise_solution" rows="3" placeholder="Reference solution code"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="lExExpected"><?= $cvAr ? 'النتيجة المتوقعة للتمرين' : 'Exercise Expected' ?></label>
+                            <input type="text" id="lExExpected" name="exercise_expected" placeholder="Expected output / text">
+                        </div>
+                        <div class="form-group">
+                            <label for="lExCheck"><?= $cvAr ? 'نوع التصحيح' : 'Check Type' ?></label>
+                            <select id="lExCheck" name="exercise_check_type">
+                                <option value="output">output (exact)</option>
+                                <option value="contains">contains</option>
+                                <option value="code_contains">code_contains</option>
+                            </select>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-accent"><?= $cvAr ? 'إنشاء الدرس' : 'Create Lesson' ?></button>
                 </form>
