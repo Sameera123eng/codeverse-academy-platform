@@ -108,6 +108,14 @@ final class AdminController
         $codeLang = trim($_POST['code_language'] ?? 'html');
         $starter = $_POST['starter_code'] ?? '';
         $expected = trim($_POST['expected_output'] ?? '');
+        $exercisePrompt = trim($_POST['exercise_prompt'] ?? '');
+        $exerciseHint = trim($_POST['exercise_hint'] ?? '');
+        $exerciseSolution = $_POST['exercise_solution'] ?? '';
+        $exerciseExpected = trim($_POST['exercise_expected'] ?? '');
+        $exerciseCheckType = $_POST['exercise_check_type'] ?? 'output';
+        if (!in_array($exerciseCheckType, ['output', 'contains', 'code_contains'], true)) {
+            $exerciseCheckType = 'output';
+        }
         $order = max(1, (int)($_POST['lesson_order'] ?? 1));
 
         if ($courseId <= 0 || $title === '') {
@@ -118,8 +126,8 @@ final class AdminController
 
         $pdo = Database::getInstance();
         $stmt = $pdo->prepare(
-            'INSERT INTO lessons (course_id, slug, title, summary, explanation_html, code_language, starter_code, expected_output, lesson_order, is_published)
-             VALUES (:cid, :slug, :title, :sum, :exp, :lang, :code, :out, :ord, 1)'
+            'INSERT INTO lessons (course_id, slug, title, summary, explanation_html, code_language, starter_code, expected_output, exercise_prompt, exercise_hint, exercise_solution, exercise_expected, exercise_check_type, lesson_order, is_published)
+             VALUES (:cid, :slug, :title, :sum, :exp, :lang, :code, :out, :exprompt, :exhint, :exsolution, :exexpected, :excheck, :ord, 1)'
         );
         $stmt->execute([
             'cid'   => $courseId,
@@ -130,6 +138,11 @@ final class AdminController
             'lang'  => $codeLang,
             'code'  => $starter,
             'out'   => $expected ?: 'Check live preview output.',
+            'exprompt' => $exercisePrompt !== '' ? $exercisePrompt : null,
+            'exhint' => $exerciseHint !== '' ? $exerciseHint : null,
+            'exsolution' => trim($exerciseSolution) !== '' ? $exerciseSolution : null,
+            'exexpected' => $exerciseExpected !== '' ? $exerciseExpected : null,
+            'excheck' => $exerciseCheckType,
             'ord'   => $order,
         ]);
 
