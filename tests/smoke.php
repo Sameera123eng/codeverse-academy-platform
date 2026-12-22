@@ -235,6 +235,39 @@ check('static audit: no $baseUrl-built links/actions in views', $baseUrlLinks ==
 check("static audit: all {$urlTargetCount} View::url() targets match a route",
     $badUrlTargets === [], implode(', ', $badUrlTargets));
 
+// Phase 5 static audit: editor upgrade + instantly graded exercises.
+$sandboxJs = (string)file_get_contents($root . '/public/assets/js/sandbox.js');
+$themeCss = (string)file_get_contents($root . '/public/assets/css/theme.css');
+$lessonView = (string)file_get_contents($root . '/app/views/pages/lesson.php');
+$schemaSql = (string)file_get_contents($root . '/database/schema.sql');
+$seedSql = (string)file_get_contents($root . '/database/seed.sql');
+check('editor: enhanceEditor + gutter + highlight overlay in sandbox.js',
+    str_contains($sandboxJs, 'function enhanceEditor')
+    && str_contains($sandboxJs, 'cv-editor-gutter')
+    && str_contains($sandboxJs, 'cv-editor-highlight'));
+check('editor: Tab indent, auto-close and Ctrl/Cmd+Enter handling present',
+    str_contains($sandboxJs, "event.key === 'Tab'")
+    && str_contains($sandboxJs, 'pairs[event.key]')
+    && str_contains($sandboxJs, "event.key === 'Enter'"));
+check('editor: CSS keeps editor LTR and mobile-safe',
+    str_contains($themeCss, '[dir="rtl"] .cv-editor')
+    && str_contains($themeCss, '.cv-editor-gutter'));
+check('exercises: lesson view renders exercise box, check button, hint/solution details',
+    str_contains($lessonView, 'id="exerciseBox"')
+    && str_contains($lessonView, 'id="btnCheckExercise"')
+    && str_contains($lessonView, 'exercise_hint')
+    && str_contains($lessonView, 'exercise_solution'));
+check('exercises: schema has exercise columns and check-type enum',
+    str_contains($schemaSql, '`exercise_prompt`')
+    && str_contains($schemaSql, "`exercise_check_type` ENUM('output','contains','code_contains')"));
+check('exercises: seed attaches 12 exercises and migration 003 exists',
+    substr_count($seedSql, 'l.exercise_prompt =') === 12
+    && is_file($root . '/database/migrations/003_exercises.sql'));
+check('exercises: grading logic covers output/contains/code_contains',
+    str_contains($sandboxJs, 'function gradeExercise')
+    && str_contains($sandboxJs, "'code_contains'")
+    && str_contains($sandboxJs, "'contains'"));
+
 // ---------- HTTP checks ----------
 $client = new SmokeClient();
 
